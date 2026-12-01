@@ -9,6 +9,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 // same rules as src/lib/username.ts (kept here so the function has no app imports)
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,29}$/
+// same rules as src/lib/password.ts and the database (public.password_ok)
+const passwordOk = (p: string) => p.length >= 8 && p.length <= 72 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /[0-9]/.test(p) && /[^A-Za-z0-9]/.test(p)
+const PASSWORD_RULES = 'La contraseña necesita 8 caracteres o más, una mayúscula, una minúscula, un número y un carácter especial.'
 const normalizeUsername = (input: string) =>
   input.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '.')
 
@@ -57,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
   const username = normalizeUsername(String(body.username ?? ''))
   const password = String(body.password ?? '')
   if (!USERNAME_PATTERN.test(username)) return json(400, { error: 'Usuario inválido: de 3 a 30 letras, números, punto o guion.' })
-  if (password.length < 8) return json(400, { error: 'La contraseña debe tener al menos 8 caracteres.' })
+  if (!passwordOk(password)) return json(400, { error: PASSWORD_RULES })
 
   const { data: instructor } = await db.from('instructors').select('id, full_name, kind').eq('id', instructorId).maybeSingle()
   if (!instructor) return json(404, { error: 'Instructor inexistente.' })
@@ -97,7 +100,7 @@ export async function PATCH(request: Request): Promise<Response> {
   if (!profile) return json(404, { error: 'Usuario inexistente.' })
 
   if (typeof body.password === 'string') {
-    if (body.password.length < 8) return json(400, { error: 'La contraseña debe tener al menos 8 caracteres.' })
+    if (!passwordOk(body.password)) return json(400, { error: PASSWORD_RULES })
     const { error } = await db.auth.admin.updateUserById(profileId, { password: body.password })
     if (error) return json(400, { error: error.message })
   }

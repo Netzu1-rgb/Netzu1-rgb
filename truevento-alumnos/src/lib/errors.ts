@@ -23,7 +23,7 @@ export function friendlyError(err: unknown): string {
   if (/Invalid login credentials/i.test(msg)) return t('err.badLogin')
   if (/Email not confirmed/i.test(msg)) return t('err.emailConfirm')
   if (/User already registered/i.test(msg)) return t('err.registered')
-  if (/Password should be/i.test(msg)) return t('err.shortPassword')
+  if (/Password should|weak_password|weak password/i.test(msg)) return t('pw.notOk')
   if (/JWT expired/i.test(msg)) return t('err.expired')
   // our own messages from the database (written in Spanish), including permission ones
   if (e.code === 'P0001' || e.code === '22023' || (e.code === '42501' && !/row-level security/i.test(msg))) return dbMessage(msg)

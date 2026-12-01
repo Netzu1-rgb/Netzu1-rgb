@@ -80,6 +80,25 @@ export async function claimAdminCode(code: string, name: string) {
   if (r?.error) throw Object.assign(new Error(r.error), { code: 'P0001' })
 }
 
+// ------------------------------------------------------------------ password
+
+/** Admin: a one-time code (2 hours) for a student who forgot the password. */
+export async function createPasswordReset(studentId: string): Promise<{ code: string; username: string; expires_at: string; name: string; phone: string | null; lang: string | null }> {
+  return check(await supabase.rpc('create_password_reset', { p_student: studentId })) as never
+}
+
+/** A new password with the school's code (no session needed). */
+export async function resetPasswordWithCode(username: string, code: string, password: string) {
+  const r = check(await supabase.rpc('reset_password_with_code', { p_username: normalizeUsername(username), p_code: code, p_password: password })) as { error?: string } | null
+  if (r?.error) throw Object.assign(new Error(r.error), { code: 'P0001' })
+}
+
+/** A new password for the signed-in account; every other device is signed out. */
+export async function changePassword(password: string) {
+  check(await supabase.auth.updateUser({ password }))
+  await supabase.auth.signOut({ scope: 'others' }).catch(() => { /* this device stays in */ })
+}
+
 export async function invitePreview(code: string): Promise<InvitePreview | null> {
   return check(await supabase.rpc('invite_preview', { p_code: code })) as InvitePreview | null
 }

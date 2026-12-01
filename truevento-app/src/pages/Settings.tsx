@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import PasswordRules from '../components/PasswordRules'
+import { passwordOk } from '../lib/password'
 import { useAuth } from '../context/AuthContext'
 import { updateSettings } from '../lib/api'
 import { useInstructors } from '../lib/hooks'
@@ -224,11 +226,12 @@ function ChangePassword() {
   }
   return (
     <div className="mt-4 space-y-3">
-      <Field label="Nueva contraseña" hint="Mínimo 8 caracteres.">
+      <Field label="Nueva contraseña">
         {(id) => <input id={id} type="password" className="input" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />}
       </Field>
+      <PasswordRules value={pw} />
       {error && <ErrorBox message={error} />}
-      <button type="button" className="btn-primary w-full" disabled={busy || pw.length < 8} onClick={async () => {
+      <button type="button" className="btn-primary w-full" disabled={busy || !passwordOk(pw)} onClick={async () => {
         setBusy(true)
         setError(null)
         const { error: err } = await supabase.auth.updateUser({ password: pw })

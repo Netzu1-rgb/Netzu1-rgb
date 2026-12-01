@@ -1,8 +1,10 @@
 import { detectBrowser, isStandalone } from '../lib/pwa'
 import { openInstallCoach } from '../components/InstallCoach'
-import { openWhatsApp } from '../lib/whatsapp'
+import PasswordField from '../components/PasswordField'
+import RecoverPassword, { recoverFromUrl } from '../components/RecoverPassword'
+import { passwordOk } from '../lib/password'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { PrivacyModal, schoolWhatsAppLink } from '../components/Privacy'
+import { PrivacyModal } from '../components/Privacy'
 import { ErrorBox, Field, Icon, Modal, Spinner } from '../components/ui'
 import { useSession } from '../context/Session'
 import { LanguagePicker, t } from '../i18n'
@@ -163,7 +165,8 @@ export default function Welcome() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [forgot, setForgot] = useState(false)
+  // forgot password: the recovery steps (also opened by the school's link /recuperar?u=…&c=…)
+  const [recover, setRecover] = useState(() => recoverFromUrl())
   const [adminName, setAdminName] = useState('')
   const preview = usePreview(code)
   const asAdmin = withCode && !isInvitation(code)
@@ -176,7 +179,7 @@ export default function Welcome() {
       if (asAdmin && adminName.trim().length < 3) return setError(t('err.name'))
       if (!withCode) { const msg = personalError(data); if (msg) return setError(msg) }
       if (!api.validUsername(username)) return setError(t('err.username'))
-      if (password.length < 8) return setError(t('err.password'))
+      if (!passwordOk(password)) return setError(t('pw.notOk'))
       if (!consent) return setError(t('err.privacy'))
     } else if (!username.trim() || !password) {
       return setError(t('err.loginEmpty'))
@@ -199,6 +202,16 @@ export default function Welcome() {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (recover) {
+    return (
+      <Shell subtitle={t('welcome.subtitle')}>
+        <RecoverPassword initialUser={recover.username || username} initialCode={recover.code}
+          onBack={() => { setRecover(null); try { history.replaceState(null, '', '/') } catch { /* fine */ } }}
+          onDone={refresh} />
+      </Shell>
+    )
   }
 
   return (
@@ -233,10 +246,8 @@ export default function Welcome() {
           {(id) => <input id={id} className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off"
             value={username} onChange={(e) => setUsername(e.target.value)} />}
         </Field>
-        <Field label={t(mode === 'join' ? 'welcome.choosePassword' : 'welcome.password')} hint={mode === 'join' ? t('welcome.passwordHint') : undefined}>
-          {(id) => <input id={id} type="password" className="input" autoComplete={mode === 'join' ? 'new-password' : 'current-password'}
-            value={password} onChange={(e) => setPassword(e.target.value)} />}
-        </Field>
+        <PasswordField label={t(mode === 'join' ? 'welcome.choosePassword' : 'welcome.password')} value={password} onChange={setPassword}
+          autoComplete={mode === 'join' ? 'new-password' : 'current-password'} rules={mode === 'join'} />
         {mode === 'join' && <PrivacyConsent checked={consent} onChange={setConsent} />}
         {error && <ErrorBox message={error} />}
         <button type="submit" className="btn-primary w-full text-lg" disabled={busy}>
@@ -244,17 +255,10 @@ export default function Welcome() {
         </button>
         {mode === 'login' && (
           <div className="text-center text-sm">
-            <button type="button" className="font-semibold text-brand-deep underline underline-offset-2" aria-expanded={forgot} onClick={() => setForgot(!forgot)}>
+            <button type="button" className="font-semibold text-brand-deep underline underline-offset-2"
+              onClick={() => { setError(null); setRecover({ username, code: '' }) }}>
               {t('welcome.forgot')}
             </button>
-            {forgot && (
-              <div className="mt-3 rounded-xl bg-surface-2 px-4 py-3 text-left text-ink-soft">
-                <p>{t('welcome.forgotText')}</p>
-                <a href={schoolWhatsAppLink()} target="_blank" rel="noreferrer" onClick={(e) => openWhatsApp(e, schoolWhatsAppLink())} className="btn-dark mt-3 w-full">
-                  <Icon name="phone" /> WhatsApp
-                </a>
-              </div>
-            )}
           </div>
         )}
       </form>

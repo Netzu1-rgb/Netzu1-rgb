@@ -1,4 +1,5 @@
 // Screens for instructors and the school's admins.
+import ResetPasswordCard from '../components/ResetPasswordCard'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { AnnouncementCard } from '../components/announcements'
@@ -265,6 +266,7 @@ export function StaffStudentDetail() {
         </section>
       )}
       <ProgressPath skills={data.skills} progress={data.progress} studentId={id} editable onChanged={() => void reload()} />
+      {me.role === 'admin' && <ResetPasswordCard studentId={id} />}
       <section>
         <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-mute">{t('staff.comments')}</h2>
         <form onSubmit={addNote} className="card mb-3 space-y-3 p-4">

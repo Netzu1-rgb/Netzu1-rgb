@@ -12,7 +12,7 @@ const API = env.API_URL, ANON = env.ANON_KEY, SERVICE = env.SERVICE_ROLE_KEY
 const sql = (q) => execFileSync('psql', ['-h', '127.0.0.1', '-p', '54322', '-U', 'postgres', '-d', 'postgres', '-qtAX', '-v', 'ON_ERROR_STOP=1', '-c', q], { env: { ...process.env, PGPASSWORD: 'postgres' } }).toString().trim()
 const BASE = 'http://127.0.0.1:5175'
 const run = Date.now().toString(36)
-const STUDENT = { user: `ana.${run}`, pass: 'Viento2026', name: `Ana E2E ${run}` }
+const STUDENT = { user: `ana.${run}`, pass: 'Viento2026!', name: `Ana E2E ${run}` }
 const ADMIN = { user: `admin.${run}`, pass: 'Gestion2026' }
 const steps = []
 const step = (name, ok, extra = '') => { steps.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${steps.length}. ${name}${extra ? ' — ' + extra : ''}`) }
@@ -43,7 +43,7 @@ async function api(p, body, token) {
     await s.getByLabel('Nombre y apellido').fill(STUDENT.name)
     await s.getByLabel('WhatsApp').fill('+55 88 99999-1234')
     await s.getByText(/Nunca/).first().click().catch(() => {})
-    await s.getByLabel('Elige un usuario').fill(STUDENT.user); await s.getByLabel('Elige una contraseña').fill(STUDENT.pass)
+    await s.getByLabel('Elige un usuario').fill(STUDENT.user); await s.getByLabel('Elige una contraseña', { exact: true }).fill(STUDENT.pass)
     await s.locator('input[type=checkbox]').first().check()
     await s.getByRole('button', { name: 'Crear mi cuenta' }).click()
     await s.getByText('¡Hola,').first().waitFor({ timeout: 15000 })
@@ -64,7 +64,7 @@ async function api(p, body, token) {
     const aCtx = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-AR' })
     const a = await aCtx.newPage()
     await a.goto(BASE); await a.waitForTimeout(1500)
-    await a.getByLabel('Usuario').fill(ADMIN.user); await a.getByLabel('Contraseña').fill(ADMIN.pass)
+    await a.getByLabel('Usuario').fill(ADMIN.user); await a.getByLabel('Contraseña', { exact: true }).fill(ADMIN.pass)
     await a.getByRole('button', { name: 'Entrar', exact: true }).click()
     await a.locator('main').waitFor({ timeout: 15000 }); await a.waitForTimeout(1500)
     let sees = await a.getByText(STUDENT.name).count() > 0
@@ -83,7 +83,7 @@ async function api(p, body, token) {
 
     // 6. closing and opening the app keeps her signed in
     await s.close(); s = await sCtx.newPage(); await s.goto(BASE); await s.waitForTimeout(3000)
-    step('reopening the app goes straight in', await s.getByText('¡Hola,').count() > 0 && await s.getByLabel('Contraseña').count() === 0)
+    step('reopening the app goes straight in', await s.getByText('¡Hola,').count() > 0 && await s.getByLabel('Contraseña', { exact: true }).count() === 0)
     step('no errors on the page', errors.length === 0, errors.join(' | '))
   } catch (e) {
     step('flow stopped', false, e.message.split('\n')[0])

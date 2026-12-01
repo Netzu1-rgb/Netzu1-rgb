@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import PasswordRules from '../components/PasswordRules'
+import { PASSWORD_ERROR, passwordOk } from '../lib/password'
 import AuthShell from '../components/AuthShell'
 import { ErrorBox, Field, Spinner } from '../components/ui'
 import { supabase } from '../lib/supabase'
@@ -17,7 +19,7 @@ export default function FirstAdmin() {
     e.preventDefault()
     setError(null)
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Ingresá un email válido.')
-    if (password.length < 8) return setError('La contraseña debe tener al menos 8 caracteres.')
+    if (!passwordOk(password)) return setError(PASSWORD_ERROR)
     if (password !== password2) return setError('Las contraseñas no coinciden.')
     setBusy(true)
     const { data, error: err } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password })
@@ -43,9 +45,10 @@ export default function FirstAdmin() {
         <Field label="Email del administrador">
           {(id) => <input id={id} type="email" className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
         </Field>
-        <Field label="Contraseña" hint="Mínimo 8 caracteres.">
+        <Field label="Contraseña">
           {(id) => <input id={id} type="password" className="input" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
+        <PasswordRules value={password} />
         <Field label="Repetir contraseña">
           {(id) => <input id={id} type="password" className="input" autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} />}
         </Field>

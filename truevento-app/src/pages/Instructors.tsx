@@ -1,4 +1,6 @@
 import { findInstructorByName } from '../lib/instructors'
+import PasswordRules from '../components/PasswordRules'
+import { passwordOk } from '../lib/password'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { createLogin, fetchClasses, fetchPendingPayouts, fetchProfiles, saveInstructor, updateLogin } from '../lib/api'
@@ -235,12 +237,13 @@ function AccessDialog({ instructor, login, onClose, onSaved }: {
             <div>Usuario: <b>{login.username ?? '(ingresa con email)'}</b></div>
             <div className="mt-1">Rol: <b>{login.role === 'admin' ? 'Administrador' : 'Instructor'}</b> · {login.active ? 'activo' : 'desactivado'}</div>
           </div>
-          <Field label="Nueva contraseña" hint="Mínimo 8 caracteres. Comunicásela a la persona.">
+          <Field label="Nueva contraseña" hint="Comunicásela a la persona.">
             {(id) => <input id={id} className="input" type="text" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />}
           </Field>
+          <PasswordRules value={password} />
           {error && <ErrorBox message={error} />}
           <div className="grid gap-3 sm:grid-cols-2">
-            <button type="button" className="btn-primary" disabled={busy || password.length < 8}
+            <button type="button" className="btn-primary" disabled={busy || !passwordOk(password)}
               onClick={() => void run(() => updateLogin({ profile_id: login.id, password }), 'Contraseña actualizada.')}>
               {busy && <Spinner />} Cambiar contraseña
             </button>
@@ -264,11 +267,12 @@ function AccessDialog({ instructor, login, onClose, onSaved }: {
           <Field label="Usuario" error={username && !userOk ? 'De 3 a 30 letras, números, punto o guion, sin espacios.' : null}>
             {(id) => <input id={id} className="input" autoCapitalize="none" autoCorrect="off" value={username} onChange={(e) => setUsername(e.target.value)} />}
           </Field>
-          <Field label="Contraseña" hint="Mínimo 8 caracteres.">
+          <Field label="Contraseña">
             {(id) => <input id={id} className="input" type="text" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />}
           </Field>
+          <PasswordRules value={password} />
           {error && <ErrorBox message={error} />}
-          <button type="button" className="btn-primary w-full" disabled={busy || !userOk || password.length < 8}
+          <button type="button" className="btn-primary w-full" disabled={busy || !userOk || !passwordOk(password)}
             onClick={() => void run(() => createLogin({ instructor_id: instructor.id, username: normalizeUsername(username), password }), 'Acceso creado.')}>
             {busy && <Spinner />} Crear acceso
           </button>

@@ -9,8 +9,8 @@ const check = (n, c, x = '') => res.push([n, c, x])
 async function studentPending(ctx, base) {
   const p = await ctx.newPage()
   await p.goto(base); await p.waitForTimeout(2000)
-  if (await p.getByLabel('Contraseña').count()) {
-    await p.getByLabel('Usuario').fill('ana.silva'); await p.getByLabel('Contraseña').fill('Viento2026'); await p.getByRole('button', { name: 'Entrar', exact: true }).click()
+  if (await p.getByLabel('Contraseña', { exact: true }).count()) {
+    await p.getByLabel('Usuario').fill('ana.silva'); await p.getByLabel('Contraseña', { exact: true }).fill('Viento2026'); await p.getByRole('button', { name: 'Entrar', exact: true }).click()
   }
   await p.locator('main').waitFor(); await p.waitForTimeout(1200)
   await p.goto(base + '/agenda'); await p.waitForTimeout(2000)

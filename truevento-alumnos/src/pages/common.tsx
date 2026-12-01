@@ -1,4 +1,6 @@
 import { useNavigate } from 'react-router'
+import PasswordField from '../components/PasswordField'
+import { passwordOk } from '../lib/password'
 import { useEffect, useState } from 'react'
 import { ErrorBox, PageHeader, Icon, Spinner, useConfirm, useToast } from '../components/ui'
 import { friendlyError } from '../lib/errors'
@@ -57,6 +59,8 @@ export function SettingsPage() {
       {me.role === 'student' && <MyDetails />}
       {me.role === 'student' && <NotificationsCard />}
       {me.role === 'admin' && <NotificationsCard admin />}
+
+      <ChangePasswordCard />
 
       <section className="card p-4">
         <h2 className="mb-3 font-semibold text-heading">{t('settings.language')}</h2>
@@ -142,5 +146,57 @@ function MyDetails() {
       {error && <ErrorBox message={error} />}
       <button type="submit" className="btn-dark w-full" disabled={busy}>{busy && <Spinner />} {t('mydata.save')}</button>
     </form>
+  )
+}
+
+/** A new password for this account (with the rules); the other devices are signed out. */
+function ChangePasswordCard() {
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const close = () => { setOpen(false); setPw(''); setPw2(''); setError(null) }
+  return (
+    <section className="card p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-deep"><Icon name="key" /></span>
+          <div>
+            <h2 className="font-semibold text-heading">{t('pw.changeTitle')}</h2>
+            <p className="text-sm text-ink-mute">{t('pw.changeText')}</p>
+          </div>
+        </div>
+        {!open && <button type="button" className="btn-ghost shrink-0" onClick={() => setOpen(true)}>{t('pw.change')}</button>}
+      </div>
+      {open && (
+        <form className="page-enter mt-4 space-y-4" noValidate onSubmit={async (e) => {
+          e.preventDefault()
+          setError(null)
+          if (!passwordOk(pw)) return setError(t('pw.notOk'))
+          if (pw !== pw2) return setError(t('pw.mismatch'))
+          setBusy(true)
+          try {
+            await api.changePassword(pw)
+            toast(t('pw.changed'))
+            close()
+          } catch (err) {
+            setError(friendlyError(err))
+          } finally {
+            setBusy(false)
+          }
+        }}>
+          <PasswordField label={t('recover.newPassword')} value={pw} onChange={setPw} autoComplete="new-password" rules />
+          <PasswordField label={t('pw.repeat')} value={pw2} onChange={setPw2} autoComplete="new-password"
+            hint={pw2 && pw2 !== pw ? t('pw.mismatch') : undefined} />
+          {error && <ErrorBox message={error} />}
+          <div className="flex gap-2">
+            <button type="button" className="btn-ghost flex-1" onClick={close}>{t('common.cancel')}</button>
+            <button type="submit" className="btn-primary flex-[2]" disabled={busy}>{busy && <Spinner />} {t('pw.save')}</button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }
