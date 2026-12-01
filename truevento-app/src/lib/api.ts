@@ -145,6 +145,12 @@ export async function fetchClasses(f: ClassFilter = {}): Promise<ClassRow[]> {
   return rows.map(normalizeClass)
 }
 
+/** The date of the school's first class (null when there are none yet). */
+export async function fetchFirstClassDate(): Promise<string | null> {
+  const rows = check(await supabase.from('classes').select('class_date').order('class_date', { ascending: true }).limit(1)) as { class_date: string }[]
+  return rows[0]?.class_date ?? null
+}
+
 export async function fetchClass(id: string): Promise<ClassRow | null> {
   const row = check(await supabase.from('classes').select(CLASS_COLUMNS).eq('id', id).maybeSingle()) as unknown as ClassRow | null
   return row ? normalizeClass(row) : null

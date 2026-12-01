@@ -80,6 +80,12 @@ export function formatMonth(isoMonth: string): string {
   return monthYear.format(parseISODate(`${isoMonth}-01`)).replace('.', '')
 }
 
+const monthOnly = new Intl.DateTimeFormat('es-AR', { month: 'short' })
+/** "nov" for 2026-11 */
+function monthShort(isoMonth: string): string {
+  return monthOnly.format(parseISODate(`${isoMonth}-01`)).replace('.', '')
+}
+
 export function describePeriod(p: Period): string {
   if (p.kind === 'day') return formatDate(p.from)
   if (p.kind === 'month') {
@@ -127,10 +133,12 @@ export function chartBuckets(from: string, to: string): { buckets: ChartBucket[]
   const buckets = []
   const start = parseISODate(from)
   const end = parseISODate(to)
+  // within one year the month alone ("nov") is enough; across years it carries the year ("nov 26")
+  const oneYear = from.slice(0, 4) === to.slice(0, 4)
   for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= end; d.setMonth(d.getMonth() + 1)) {
     const key = toISODate(d).slice(0, 7)
     const long = monthLong.format(d)
-    buckets.push({ key, label: formatMonth(key), title: long.charAt(0).toUpperCase() + long.slice(1) })
+    buckets.push({ key, label: oneYear ? monthShort(key) : formatMonth(key), title: long.charAt(0).toUpperCase() + long.slice(1) })
   }
   return { buckets, keyOf: (iso) => iso.slice(0, 7), unit: 'por mes' }
 }

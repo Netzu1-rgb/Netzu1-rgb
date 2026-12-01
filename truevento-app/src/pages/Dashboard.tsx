@@ -1,13 +1,13 @@
 import { instructorKey } from '../lib/instructors'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useAuth } from '../context/AuthContext'
 import PeriodFilter from '../components/PeriodFilter'
 import { ErrorBox, Icon, Loading, OfflineNote, PageHeader, Stat } from '../components/ui'
-import { fetchClasses, fetchPendingPayouts, fetchPriceless, fetchRequests, fetchStudents } from '../lib/api'
+import { fetchClasses, fetchFirstClassDate, fetchPendingPayouts, fetchPriceless, fetchRequests, fetchStudents } from '../lib/api'
 import { useData } from '../lib/useData'
-import { chartBuckets, describePeriod, periodFor, type Period } from '../lib/dates'
+import { chartBuckets, describePeriod, today, type Period } from '../lib/dates'
 import { formatHours, formatMoney, formatNumber, sumAmounts, sumHours } from '../lib/money'
 import type { ClassRow } from '../lib/types'
 
@@ -26,7 +26,14 @@ const TOOLTIP = {
 export default function Dashboard() {
   const { isAdmin, session, currency, profile } = useAuth()
   const uid = session!.user.id
-  const [period, setPeriod] = useState<Period>(() => periodFor('month'))
+  // opens on the whole history: from the first class to today (a range the person can change)
+  const [period, setPeriod] = useState<Period>(() => ({ kind: 'custom', from: `${today().slice(0, 4)}-01-01`, to: today() }))
+  const [chosen, setChosen] = useState(false)
+  const first = useData(`${uid}:first-class`, fetchFirstClassDate)
+  useEffect(() => {
+    if (!chosen && first.data) setPeriod({ kind: 'custom', from: first.data < today() ? first.data : today(), to: today() })
+  }, [first.data, chosen])
+  const choose = (p: Period) => { setChosen(true); setPeriod(p) }
 
   const classes = useData(`${uid}:classes:${period.from}:${period.to}`, () => fetchClasses({ from: period.from, to: period.to }))
   const pending = useData(`${uid}:pending-payouts`, fetchPendingPayouts)
@@ -65,7 +72,7 @@ export default function Dashboard() {
         action={<Link to="/registrar" className="btn-primary hidden sm:inline-flex"><Icon name="plus" /> Registrar clase</Link>} />
 
       {isAdmin && <RequestsBanner />}
-      <div className="mb-4"><PeriodFilter value={period} onChange={setPeriod} /></div>
+      <div className="mb-4"><PeriodFilter value={period} onChange={choose} /></div>
       {classes.offline && <OfflineNote savedAt={classes.savedAt} />}
       {classes.error && <div className="mb-4"><ErrorBox message={classes.error} onRetry={classes.reload} /></div>}
 
@@ -171,9 +178,9 @@ function MoneyBars({ data, dataKey, color, currency, name }: {
   const short = (v: unknown) => (Number(v) === 0 ? '' : compactMoney(Number(v), currency))
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <BarChart data={data} margin={{ top: 24, right: 4, left: 0, bottom: 0 }}>
+      <BarChart data={data} margin={{ top: 24, right: 18, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--color-line)" />
-        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: 'var(--color-line-strong)' }} interval={0} />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: 'var(--color-line-strong)' }} interval="preserveStartEnd" minTickGap={6} />
         <YAxis tick={{ ...AXIS, fontSize: 12 }} tickLine={false} axisLine={false} width={62}
           tickFormatter={(v: number) => compactMoney(v, currency)} />
         <Tooltip {...TOOLTIP} cursor={{ fill: 'rgba(109,75,233,0.08)' }}
