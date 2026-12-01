@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import PasswordRules from '../components/PasswordRules'
-import { PASSWORD_ERROR, passwordOk } from '../lib/password'
+import { PASSWORD_ERROR, PASSWORD_VERSION, passwordOk } from '../lib/password'
 import AuthShell from '../components/AuthShell'
 import { ErrorBox, Field, Spinner } from '../components/ui'
 import { supabase } from '../lib/supabase'
@@ -22,7 +22,7 @@ export default function FirstAdmin() {
     if (!passwordOk(password)) return setError(PASSWORD_ERROR)
     if (password !== password2) return setError('Las contraseñas no coinciden.')
     setBusy(true)
-    const { data, error: err } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password })
+    const { data, error: err } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { pw_v: PASSWORD_VERSION } } })
     setBusy(false)
     if (err) return setError(friendlyError(err))
     if (!data.session) setCheckEmail(true)

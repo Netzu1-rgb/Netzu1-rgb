@@ -8,6 +8,9 @@ export const PASSWORD_RULES: { key: Key; ok: (p: string) => boolean }[] = [
   { key: 'pw.rule.symbol', ok: (p) => /[^A-Za-z0-9]/.test(p) },
 ]
 
+/** Marks an account whose password already follows these rules (kept in the account's metadata). */
+export const PASSWORD_VERSION = 2
+
 export const passwordOk = (p: string) => p.length <= 72 && PASSWORD_RULES.every((r) => r.ok(p))
 
 /** 0..4: how many rules are met (for the strength bar). */

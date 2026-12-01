@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
+import PasswordUpdatePrompt from './components/PasswordUpdatePrompt'
 import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './context/AuthContext'
 import { isConfigured } from './lib/supabase'
@@ -97,6 +98,8 @@ function Screens() {
       </Routes>
       </Suspense>
     </Layout>
+    {/* after the password-rules update: a large notice to choose a new password (once) */}
+    <PasswordUpdatePrompt />
     </RequestCountProvider>
   )
 }

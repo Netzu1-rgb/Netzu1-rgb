@@ -1,6 +1,7 @@
 // Every call to the database goes through here.
 import { supabase } from './supabase'
 import { loginToEmail, normalizeUsername, USERNAME_PATTERN } from './username'
+import { PASSWORD_VERSION, passwordOk } from './password'
 import type {
   Announcement, BusySlot, InvitePreview, Lesson, LessonNote, Me, PersonalData, Person, Skill, SkillStatus, StudentSkill, StudentSummary,
 } from './types'
@@ -26,6 +27,8 @@ export function onAuthChange(fn: (userId: string | null) => void): () => void {
 
 export async function signIn(login: string, password: string) {
   check(await supabase.auth.signInWithPassword({ email: loginToEmail(login, DOMAIN), password }))
+  // the password typed already follows the rules: no need to ask for a new one
+  if (passwordOk(password)) void supabase.auth.updateUser({ data: { pw_v: PASSWORD_VERSION } }).catch(() => {})
   // a sign-in made now: required steps (like confirming the WhatsApp number) come first
   try { sessionStorage.setItem('truevento-fresh-login', '1') } catch { /* not kept */ }
 }
@@ -45,7 +48,7 @@ export async function signUpAccount(username: string, password: string) {
   const res = await supabase.auth.signUp({
     email: `${user}@${DOMAIN}`,
     password,
-    options: { data: { username: user } },
+    options: { data: { username: user, pw_v: PASSWORD_VERSION } },
   })
   check(res)
   if (!res.data.session) {
@@ -95,7 +98,7 @@ export async function resetPasswordWithCode(username: string, code: string, pass
 
 /** A new password for the signed-in account; every other device is signed out. */
 export async function changePassword(password: string) {
-  check(await supabase.auth.updateUser({ password }))
+  check(await supabase.auth.updateUser({ password, data: { pw_v: PASSWORD_VERSION } }))
   await supabase.auth.signOut({ scope: 'others' }).catch(() => { /* this device stays in */ })
 }
 

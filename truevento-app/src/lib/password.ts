@@ -5,5 +5,7 @@ export const PASSWORD_RULES: { label: string; ok: (p: string) => boolean }[] = [
   { label: 'Un número', ok: (p) => /[0-9]/.test(p) },
   { label: 'Un carácter especial (!@#$…)', ok: (p) => /[^A-Za-z0-9]/.test(p) },
 ]
+/** Marks an account whose password already follows these rules (the account's metadata). */
+export const PASSWORD_VERSION = 2
 export const passwordOk = (p: string) => p.length <= 72 && PASSWORD_RULES.every((r) => r.ok(p))
 export const PASSWORD_ERROR = 'La contraseña no cumple los requisitos de la lista.'

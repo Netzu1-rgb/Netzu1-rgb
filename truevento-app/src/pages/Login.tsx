@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { PASSWORD_VERSION, passwordOk } from '../lib/password'
 import AuthShell from '../components/AuthShell'
 import { ErrorBox, Field, Spinner } from '../components/ui'
 import { supabase } from '../lib/supabase'
@@ -38,7 +39,9 @@ export default function Login() {
     setBusy(true)
     const { error: err } = await supabase.auth.signInWithPassword({ email: loginToEmail(login, DOMAIN), password })
     setBusy(false)
-    if (err) setError(friendlyError(err))
+    if (err) return setError(friendlyError(err))
+    // the password typed already follows the rules: no need to ask for a new one
+    if (passwordOk(password)) void supabase.auth.updateUser({ data: { pw_v: PASSWORD_VERSION } }).catch(() => {})
   }
 
   return (

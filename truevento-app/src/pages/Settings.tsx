@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import PasswordRules from '../components/PasswordRules'
-import { passwordOk } from '../lib/password'
+import { PASSWORD_VERSION, passwordOk } from '../lib/password'
 import { useAuth } from '../context/AuthContext'
 import { updateSettings } from '../lib/api'
 import { useInstructors } from '../lib/hooks'
@@ -234,7 +234,7 @@ function ChangePassword() {
       <button type="button" className="btn-primary w-full" disabled={busy || !passwordOk(pw)} onClick={async () => {
         setBusy(true)
         setError(null)
-        const { error: err } = await supabase.auth.updateUser({ password: pw })
+        const { error: err } = await supabase.auth.updateUser({ password: pw, data: { pw_v: PASSWORD_VERSION } })
         setBusy(false)
         if (err) return setError(friendlyError(err))
         // whoever had signed in with the old password, on any other device, is signed out

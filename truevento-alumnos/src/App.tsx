@@ -4,6 +4,7 @@ import Layout from './components/Layout'
 import { ErrorBox } from './components/ui'
 import UpdateBanner from './components/UpdateBanner'
 import InstallCoach from './components/InstallCoach'
+import PasswordUpdatePrompt from './components/PasswordUpdatePrompt'
 import { useSession } from './context/Session'
 import { isConfigured } from './lib/supabase'
 import { t } from './i18n'
@@ -81,5 +82,6 @@ function Screens({ status, role, retry }: { status: string; role: string | null;
     </Suspense>
   )
   // a student first confirms a WhatsApp number with its country code
-  return staff ? routes : <PhoneGate>{routes}</PhoneGate>
+  // after the password-rules update: a large notice to choose a new password (once)
+  return <>{staff ? routes : <PhoneGate>{routes}</PhoneGate>}<PasswordUpdatePrompt /></>
 }
