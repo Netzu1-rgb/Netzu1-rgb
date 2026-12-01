@@ -57,7 +57,8 @@ function staticChecks() {
   const refs = [...html.matchAll(/(?:src|href|poster)="([^"#:]+?)"/g), ...fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8').matchAll(/url\(["']?\.\.\/([^"')]+)/g)]
     .map((m) => m[1]).filter((r) => !r.startsWith('http') && !r.startsWith('mailto') && !r.startsWith('tel'))
   for (const r of new Set(refs)) check(fs.existsSync(path.join(ROOT, r.replace(/^\.\.\//, ''))), `archivo que falta: ${r}`)
-  for (const f of ['tut-es.jpg', 'tut-pt.jpg', 'tut-en.jpg', 'app-icon.png']) check(fs.existsSync(path.join(ROOT, 'assets', f)), `falta assets/${f} (guía)`)
+  check(fs.existsSync(path.join(ROOT, 'assets', 'app-icon.png')), 'falta assets/app-icon.png (tarjeta de la app)')
+  check(fs.existsSync(path.join(ROOT, 'js', 'device.js')), 'falta js/device.js (detección del celular)')
 
   // anchors, ids, external links
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])
@@ -162,55 +163,18 @@ async function sizeChecks(browser, base) {
     const navCovers = await page.evaluate(() => { const h = document.querySelector('#app h2').getBoundingClientRect().top; return h < document.getElementById('navbar').getBoundingClientRect().bottom })
     check(!navCovers, `${name}: el menú tapa el título de la sección`)
 
-    // the two buttons go to the guide with that phone
-    for (const os of ['ios', 'android']) {
-      await page.$eval('#app', (e) => e.scrollIntoView())
-      await page.click(`#app [data-tm-os="${os}"]`); await page.waitForTimeout(1300)
-      const st = await page.evaluate(() => ({ top: Math.round(document.getElementById('instalar').getBoundingClientRect().top), sel: document.querySelector('#instalar [role=tab][aria-selected=true]').dataset.tmOs }))
-      check(st.sel === os && st.top >= 0 && st.top < 140, `${name}: el botón ${os} no lleva a la guía (${JSON.stringify(st)})`)
-    }
-
-    // the guide: each step, when it is the one being read, shows its phone screen and its text,
-    // the phone uses the room there is and the new screen fades in (no swap of the whole phone)
-    const total = await page.$$eval("#instalar .tm-step", (s) => s.length)
-    for (let i = 0; i < total; i++) {
-      await page.evaluate(({ i, total, phone }) => {
-        if (phone) { // the phone stays fixed: move through the part where it is fixed
-          const box = document.querySelector("#instalar .tm-scrolly").getBoundingClientRect()
-          const wrap = document.querySelector("#instalar .tm-stage-wrap")
-          const top = parseFloat(getComputedStyle(wrap).top)
-          scrollBy(0, box.top - top + (box.height - wrap.offsetHeight) * (i + 0.5) / total)
-        } else {
-          const c = document.querySelectorAll("#instalar .tm-card")[i].getBoundingClientRect()
-          scrollBy(0, c.top + c.height / 2 - innerHeight / 2)
-        }
-      }, { i, total, phone: (opts.viewport?.width ?? 1000) < 768 })
-      await page.waitForTimeout(900)
-      const st = await page.evaluate(() => {
-        const phoneBox = document.querySelector("#instalar .tm-phone").getBoundingClientRect()
-        const layer = document.querySelector("#instalar .tm-layer.on")
-        const cap = document.querySelector("#instalar .tm-cap.on")
-        const capBox = cap && cap.getBoundingClientRect()
-        const text = capBox && capBox.height ? capBox : document.querySelector("#instalar .tm-step.is-active .tm-card").getBoundingClientRect()
-        return {
-          layer: layer && +layer.dataset.i,
-          step: +document.querySelector("#instalar .tm-step.is-active").dataset.i,
-          caption: capBox && capBox.height ? +cap.dataset.i : null,
-          layers: document.querySelectorAll("#instalar .tm-layer").length,
-          phoneH: Math.round(phoneBox.height),
-          phoneIn: phoneBox.top >= 40 && phoneBox.bottom <= innerHeight + 1,
-          textIn: text.top >= 0 && text.bottom <= innerHeight + 1,
-          overlap: capBox && capBox.height ? capBox.top < phoneBox.bottom : false,
-        }
-      })
-      check(st.layer === i && st.step === i && (st.caption === null || st.caption === i), `${name}: en el paso ${i + 1} se ve el paso ${st.layer + 1}`)
-      check(st.layers === total, `${name}: las pantallas del teléfono no están todas cargadas (cambio brusco)`)
-      check(st.phoneIn && st.textIn, `${name}: en el paso ${i + 1} el teléfono o el texto quedan fuera de la pantalla`)
-      check(!st.overlap, `${name}: el teléfono tapa el texto del paso ${i + 1}`)
-      const vh = await page.evaluate(() => innerHeight)
-      check(st.phoneH >= Math.min(0.45 * vh, 500) || (opts.viewport?.width ?? 1000) < 360, `${name}: el teléfono es chico (${st.phoneH}px de ${vh}px)`)
-      if (i === 1) await page.screenshot({ path: path.join(OUT, `${name}-guia.png`) })
-    }
+    // the App card: it says which phone this is, and the two buttons open the guide with drawings in the app
+    const card = await page.evaluate(() => {
+      const box = document.querySelector('[data-tm="device"]')
+      return {
+        shown: !!box && !box.hidden && box.textContent.trim().length > 10,
+        links: [...document.querySelectorAll('#app .os-btn')].map((a) => a.getAttribute('href') + ' ' + a.getAttribute('target')),
+        guide: !!document.getElementById('instalar'),
+      }
+    })
+    check(card.shown, `${name}: la tarjeta de la app no muestra el celular detectado`)
+    check(card.links.length === 2 && card.links.every((l) => l === 'https://app.truevento.com/instalar _blank'), `${name}: los botones iPhone/Android no abren la guía de la app (${card.links.join(', ')})`)
+    check(!card.guide, `${name}: todavía está la sección del tutorial`)
 
     check(!errors.length, `${name}: errores: ${errors.slice(0, 4).join(' | ')}`)
     await page.screenshot({ path: path.join(OUT, `${name}.png`) })
@@ -227,9 +191,9 @@ async function behaviourChecks(browser, base) {
     const { ctx, page, errors } = await openPage(browser, iphone, base)
     for (const lang of LANGS) {
       await page.evaluate((l) => setLanguage(l), lang); await page.waitForTimeout(200)
-      const st = await page.evaluate(() => ({ html: document.documentElement.lang, title: document.querySelector('[data-i18n=app_title]').textContent, guide: document.querySelector('#instalar [data-tm=title]').textContent, step: document.querySelector('#instalar .tm-card h3').textContent }))
+      const st = await page.evaluate(() => ({ html: document.documentElement.lang, title: document.querySelector('[data-i18n=app_title]').textContent, card: document.querySelector('[data-tm=device]').textContent.trim() }))
       check(st.html === lang, `idioma ${lang}: <html lang> no cambia`)
-      check(st.guide && st.step, `idioma ${lang}: la guía queda vacía`)
+      check(st.card.length > 10, `idioma ${lang}: la tarjeta de la app queda vacía`)
       check(st.title === 'Truevento App', `idioma ${lang}: el título de la app cambió`)
     }
     await page.reload(); await page.waitForTimeout(500)
@@ -310,7 +274,7 @@ async function behaviourChecks(browser, base) {
     })
     await page.evaluate(() => setLanguage('pt')); await page.waitForTimeout(200)
     check(await page.evaluate(() => document.documentElement.lang) === 'pt', 'con el almacenamiento bloqueado no cambia el idioma')
-    check(await page.$eval('#instalar .tm-card h3', (e) => !!e.textContent), 'con el almacenamiento bloqueado la guía no carga')
+    check(await page.$eval('[data-tm=device]', (e) => e.textContent.trim().length > 10), 'con el almacenamiento bloqueado la tarjeta de la app no carga')
     check(!errors.length, `con el almacenamiento bloqueado: ${errors.slice(0, 2).join(' | ')}`)
     await ctx.close()
   }
@@ -318,8 +282,7 @@ async function behaviourChecks(browser, base) {
   // without motion (accessibility setting): the guide still works
   {
     const { ctx, page, errors } = await openPage(browser, { ...iphone, reducedMotion: 'reduce' }, base)
-    await page.click('#app [data-tm-os="ios"]'); await page.waitForTimeout(600)
-    check(await page.$eval('#instalar', (e) => Math.abs(e.getBoundingClientRect().top) < 140), 'con movimiento reducido el botón no lleva a la guía')
+    check(await page.$eval('[data-tm=device]', (e) => e.textContent.trim().length > 10), 'con movimiento reducido la tarjeta de la app no carga')
     check(!errors.length, `movimiento reducido: ${errors.join(' | ')}`)
     await ctx.close()
   }
