@@ -47,6 +47,14 @@ function useLessonActions() {
   function actions(l: Lesson) {
     if (!mine(l)) return undefined
     const small = 'min-h-10 px-4 py-2 text-sm'
+    // trips are confirmed in the management app (price of the trip, who teaches its class hours)
+    if (l.kind === 'trip') {
+      if (l.status !== 'requested' && l.status !== 'confirmed') return undefined
+      return <>
+        <span className="flex min-h-10 items-center text-sm text-ink-mute">{t(l.status === 'requested' ? 'trip.staffNote' : 'trip.staffNoteConfirmed')}</span>
+        {me.isAdmin && <button type="button" className={`btn-ghost ${small}`} onClick={() => void cancel(l)}>{t(l.status === 'requested' ? 'staff.reject' : 'staff.cancel')}</button>}
+      </>
+    }
     if (l.status === 'requested') {
       return <>
         <button type="button" className={`btn-primary ${small}`} onClick={() => setEditing(l)}><Icon name="check" className="h-4 w-4" /> {t('staff.confirm')}</button>

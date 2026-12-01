@@ -59,6 +59,7 @@ export function LessonCard({ lesson, show, actions, simple = false }: {
   simple?: boolean
 }) {
   const muted = lesson.status === 'cancelled'
+  const trip = lesson.kind === 'trip'
   return (
     <div className={`card p-4 transition ${muted ? 'opacity-75' : ''}`}>
       <div className="flex items-start gap-3">
@@ -66,19 +67,22 @@ export function LessonCard({ lesson, show, actions, simple = false }: {
           {lesson.start_time
             ? <div className="tabular font-display text-lg font-bold leading-none text-heading">{shortTime(lesson.start_time)}</div>
             : <Icon name="whatsapp" className="mx-auto h-5 w-5 text-ink-mute" />}
-          <div className="mt-1 text-[11px] font-semibold text-ink-mute">{formatHours(lesson.hours)}</div>
+          <div className="mt-1 text-[11px] font-semibold text-ink-mute">{trip ? t('trip.badge') : formatHours(lesson.hours)}</div>
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-heading">{dayLabel(lesson.lesson_date)}</span>
             <StatusBadge status={lesson.status} />
+            {trip && <span className="badge bg-brand-soft text-brand-deep">{t('trip.title')}</span>}
             {lesson.class_lang && <span className="badge bg-surface-2 uppercase text-ink-soft" title={t('classLang.summary', { lang: classLangIn(lesson.class_lang) })}>{lesson.class_lang}</span>}
             {lesson.price_pending && lesson.status !== 'done' && lesson.status !== 'cancelled' && <span className="badge bg-sand text-ink-soft">{t('lesson.pricePending')}</span>}
           </div>
           <div className="mt-0.5 text-sm text-ink-soft">
-            {lesson.start_time ? t('lesson.range', { from: shortTime(lesson.start_time), to: endTime(lesson.start_time, lesson.hours) }) : t('lesson.tbdLong')}
+            {trip
+              ? <>{lesson.start_time ? t('trip.departs', { time: shortTime(lesson.start_time) }) : t('lesson.tbdLong')} · {lesson.hours > 0 ? t('trip.withClass', { hours: formatHours(lesson.hours) }) : t('trip.onlyTrip')}</>
+              : lesson.start_time ? t('lesson.range', { from: shortTime(lesson.start_time), to: endTime(lesson.start_time, lesson.hours) }) : t('lesson.tbdLong')}
             {show !== 'instructor' && <> · <b className="font-semibold text-ink">{lesson.student_name}</b></>}
-            {show !== 'student' && (
+            {show !== 'student' && !(trip && lesson.hours === 0) && (
               <> · {lesson.instructor_name ? <>{t('lesson.with')} <b className="font-semibold text-ink">{lesson.instructor_name}</b></> : <span className="text-coral-ink">{t('lesson.noInstructor')}</span>}</>
             )}
           </div>
@@ -87,7 +91,7 @@ export function LessonCard({ lesson, show, actions, simple = false }: {
         </div>
       </div>
       {simple && lesson.status === 'requested' && (
-        <AgreePriceButton me={lesson.student_name ?? ''} date={lesson.lesson_date} hours={lesson.hours} lang={lesson.class_lang} className="mt-3 w-full" />
+        <AgreePriceButton me={lesson.student_name ?? ''} date={lesson.lesson_date} hours={lesson.hours} lang={lesson.class_lang} trip={trip} className="mt-3 w-full" />
       )}
       {(actions || (!simple && lesson.student_phone)) && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -155,6 +159,9 @@ function useSubmit() {
 /** Three short steps: the day, the time, then a summary to send. */
 export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [step, setStep] = useState(1)
+  // what to book: a class, or a trip (Full day en la lagoa) with optional class hours
+  const [kind, setKind] = useState<'class' | 'trip'>('class')
+  const isTrip = kind === 'trip'
   const [slot, setSlot] = useState<Slot>({ date: addDays(today(), 1), time: '', hours: 1.5 })
   const [instructor, setInstructor] = useState('')
   const [note, setNote] = useState('')
@@ -181,6 +188,7 @@ export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: 
     setRulesOk(false)
     void api.myStudentSummary().then(setSummary).catch(() => setSummary(null))
     setStep(1)
+    setKind('class')
     setExtras(false)
     setInstructor('')
     setNote('')
@@ -189,8 +197,9 @@ export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: 
   }, [open, setError])
 
 
-  const titles = [t('ask.step1'), t('ask.step2'), t('ask.step3')]
-  const canNext = step === 1 ? Boolean(slot.date) : step === 2 ? slot.hours > 0 : true
+  const titles = [t('ask.step1'), t(isTrip ? 'trip.step2' : 'ask.step2'), t('ask.step3')]
+  const canNext = step === 1 ? Boolean(slot.date) : step === 2 ? slot.hours > 0 || isTrip : true
+  const pickKind = (k: 'class' | 'trip') => { setKind(k); setSlot((v) => ({ ...v, hours: k === 'trip' ? 0 : v.hours > 0 ? v.hours : 1.5 })) }
 
   function next() {
     setError(null)
@@ -201,20 +210,21 @@ export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: 
     void run(async () => {
       if (needPhone) await api.updateMyDetails({ phone: phone.trim(), weight_kg: summary?.weight_kg ?? null, experience: summary?.experience ?? null })
       // only the day and the hours: the time is agreed on WhatsApp
-      await api.requestLesson(slot.date, null, slot.hours, instructor || null, note.trim(), classLang)
+      if (isTrip) await api.requestTrip(slot.date, slot.hours, note.trim(), classLang)
+      else await api.requestLesson(slot.date, null, slot.hours, instructor || null, note.trim(), classLang)
     }, t('ask.sent'), () => setSent(true))
   }
 
   if (sent) {
     return (
-      <Modal open={open} title={t('ask.title')} onClose={onClose}
+      <Modal open={open} title={t(isTrip ? 'trip.askTitle' : 'ask.title')} onClose={onClose}
         footer={<button type="button" className="btn-ghost w-full" onClick={onClose}>{t('ask.done')}</button>}>
         <div className="page-enter space-y-4 text-center">
           <span className="pop mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#11803f] text-white"><Icon name="check" className="h-8 w-8" /></span>
           <h3 className="text-xl font-bold text-heading">{t('ask.sentTitle')}</h3>
-          <p className="text-sm text-ink-mute">{longDay(slot.date, true)} · {formatHours(slot.hours)}</p>
-          <p className="text-ink-soft">{t('ask.sentText')}</p>
-          <AgreePriceButton me={summary?.full_name ?? me.full_name ?? ''} date={slot.date} hours={slot.hours} lang={classLang} label="wa.write" className="w-full" />
+          <p className="text-sm text-ink-mute">{longDay(slot.date, true)} · {isTrip ? `${t('trip.title')}${slot.hours > 0 ? ` ${t('trip.withClass', { hours: formatHours(slot.hours) })}` : ''}` : formatHours(slot.hours)}</p>
+          <p className="text-ink-soft">{t(isTrip ? 'trip.sentText' : 'ask.sentText')}</p>
+          <AgreePriceButton me={summary?.full_name ?? me.full_name ?? ''} date={slot.date} hours={slot.hours} lang={classLang} label="wa.write" trip={isTrip} className="w-full" />
         </div>
       </Modal>
     )
@@ -223,7 +233,7 @@ export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: 
   return (
     <>
     <SchoolRulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
-    <Modal open={open} title={t('ask.title')} onClose={onClose}
+    <Modal open={open} title={t(isTrip ? 'trip.askTitle' : 'ask.title')} onClose={onClose}
       footer={<>
         {step > 1
           ? <button type="button" className="btn-ghost flex-1" onClick={() => { setError(null); setStep(step - 1) }}><Icon name="chevronLeft" /> {t('ask.back')}</button>
@@ -245,6 +255,19 @@ export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: 
         <div key={step} className="page-enter space-y-5">
           {open && step === 1 && (
             <>
+              <fieldset>
+                <legend className="field-label">{t('ask.what')}</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['class', 'trip'] as const).map((k) => (
+                    <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}
+                      className={`rounded-2xl border p-3 text-left transition ${kind === k ? 'border-brand bg-brand-soft ring-2 ring-brand/30' : 'border-line bg-surface hover:border-brand/40'}`}>
+                      <Icon name={k === 'trip' ? 'wind' : 'kite'} className={`h-5 w-5 ${kind === k ? 'text-brand-deep' : 'text-ink-mute'}`} />
+                      <div className="mt-1.5 font-semibold text-heading">{t(k === 'trip' ? 'ask.kindTrip' : 'ask.kindClass')}</div>
+                      <div className="text-xs text-ink-mute">{t(k === 'trip' ? 'ask.kindTripText' : 'ask.kindClassText')}</div>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <button type="button" onClick={() => setRulesOpen(true)}
                 className="flex w-full items-start gap-3 rounded-xl bg-sand px-4 py-3 text-left text-sm text-ink-soft">
                 <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-brand-deep" />
@@ -256,20 +279,28 @@ export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: 
           {open && step === 2 && (
             <>
               <p className="rounded-xl bg-surface-2 px-4 py-2.5 text-sm font-semibold text-heading">{longDay(slot.date, true)}</p>
-              <DurationPicker value={slot.hours} onChange={(h) => setSlot({ ...slot, hours: h })} />
-              <ClassLangPicker value={classLang} onChange={setClassLang} />
+              {isTrip ? (
+                <>
+                  <Chips label={t('trip.classHours')} options={[0, ...DURATIONS]} value={slot.hours} onChange={(h) => setSlot({ ...slot, hours: h })}
+                    format={(h) => (h === 0 ? t('trip.noClass') : formatHours(h))} />
+                  <p className="text-sm text-ink-mute">{t('trip.classHint')}</p>
+                </>
+              ) : <DurationPicker value={slot.hours} onChange={(h) => setSlot({ ...slot, hours: h })} />}
+              {(!isTrip || slot.hours > 0) && <ClassLangPicker value={classLang} onChange={setClassLang} />}
               <p className="flex gap-2 text-sm text-ink-soft"><Icon name="whatsapp" className="mt-0.5 h-4 w-4 shrink-0" /> {t('ask.timeNote')}</p>
             </>
           )}
           {step === 3 && (
             <>
               <div className="rounded-2xl bg-tile p-5 text-white">
-                <div className="text-xs font-semibold uppercase tracking-wide text-brand-200">{t('ask.when')}</div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-brand-200">{t(isTrip ? 'trip.title' : 'ask.when')}</div>
                 <div className="mt-1 font-display text-2xl font-bold">{longDay(slot.date, true)}</div>
-                <div className="mt-1 text-brand-100">{formatHours(slot.hours)} · {t('classLang.summary', { lang: classLangIn(classLang) })}</div>
+                <div className="mt-1 text-brand-100">{isTrip
+                  ? (slot.hours > 0 ? `${t('trip.withClass', { hours: formatHours(slot.hours) })} · ${t('classLang.summary', { lang: classLangIn(classLang) })}` : t('trip.onlyTrip'))
+                  : `${formatHours(slot.hours)} · ${t('classLang.summary', { lang: classLangIn(classLang) })}`}</div>
                 <div className="mt-0.5 text-sm text-brand-200">{t('lesson.tbdLong')}</div>
               </div>
-              <p className="flex items-center gap-2 text-sm text-ink-soft"><Icon name="whatsapp" className="h-4 w-4 shrink-0" /> {t('ask.pendingNote')}</p>
+              <p className="flex items-center gap-2 text-sm text-ink-soft"><Icon name="whatsapp" className="h-4 w-4 shrink-0" /> {t(isTrip ? 'trip.pendingNote' : 'ask.pendingNote')}</p>
               {needPhone && (
                 <Field label={t('data.phone')} hint={<>{t('data.phoneHint')}<br />{t('ask.phoneWhy')}</>}>
                   {(id) => <PhoneInput id={id} value={phone} onChange={setPhone} />}
@@ -285,7 +316,12 @@ export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: 
                   {t('rules.read')}
                 </button>
               </div>
-              {!extras ? (
+              {isTrip ? (
+                <Field label={t('ask.message')}>
+                  {(id) => <textarea id={id} className="input min-h-20" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
+                    placeholder={t('trip.messagePh')} />}
+                </Field>
+              ) : !extras ? (
                 <button type="button" className="text-sm font-semibold text-brand-deep underline underline-offset-2" onClick={() => setExtras(true)}>
                   {t('ask.extras')}
                 </button>

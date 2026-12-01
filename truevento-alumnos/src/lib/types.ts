@@ -33,6 +33,8 @@ export interface Lesson {
   /** school staff only: the student's WhatsApp and language, to write to them */
   student_phone?: string | null
   student_lang?: 'es' | 'pt' | 'en' | null
+  /** a trip (e.g. Full day en la lagoa): hours are the class hours asked for during it (0 = only the trip) */
+  kind?: 'class' | 'trip'
 }
 
 export interface BusySlot {

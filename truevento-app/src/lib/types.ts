@@ -126,6 +126,8 @@ export interface ClassRequest {
   instructor_id: string | null
   created_at: string
   student: Student
+  /** a trip request (Full day en la lagoa): hours are the class hours asked for during it (0 = only the trip) */
+  kind?: 'class' | 'trip'
 }
 
 /** A confirmed class from today on (scheduled in the students app or confirmed from a request). */
@@ -164,6 +166,13 @@ export interface TripParticipant {
   trip_id: string
   student_id: string
   price: number
+  /** class hours asked for in the request, and how they are paid (until the class is registered) */
+  class_hours?: number
+  class_instructor_id?: string | null
+  class_rate?: number | null
+  class_pay?: number | null
+  class_id?: string | null
+  class_instructor?: { full_name: string } | null
   student?: { full_name: string } | null
 }
 

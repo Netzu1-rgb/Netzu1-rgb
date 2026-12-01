@@ -136,6 +136,11 @@ export async function requestLesson(date: string, time: string | null, hours: nu
 }
 
 /** Staff: the language the class is taught in. */
+/** A trip request (e.g. Full day en la lagoa), with optional class hours during it. */
+export async function requestTrip(date: string, classHours: number, note: string, lang: string) {
+  return check(await supabase.rpc('request_trip', { p_date: date, p_class_hours: classHours, p_note: note || null, p_lang: lang, p_accept_rules: true })) as string
+}
+
 export async function setClassLang(id: string, lang: string) {
   check(await supabase.rpc('set_class_lang', { p_lesson: id, p_lang: lang }))
 }

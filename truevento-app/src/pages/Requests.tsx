@@ -8,6 +8,7 @@ import { classAmounts, formatHours, formatMoney, fromCents, hasAtMostTwoDecimals
 import { friendlyError } from '../lib/errors'
 import { CLASS_LANG_LABEL, EXPERIENCE_LABEL, type ClassRequest, type Instructor, type PricelessStudent } from '../lib/types'
 import { NotificationsCard } from '../components/NotificationsCard'
+import TripRequestCard from '../components/TripRequestCard'
 import { UpcomingSection } from '../components/Upcoming'
 import { EmptyState, ErrorBox, Field, Icon, Loading, OfflineNote, PageHeader, Spinner, useConfirm, useToast } from '../components/ui'
 import { STUDENTS_APP_URL } from '../components/InviteButton'
@@ -42,7 +43,7 @@ export default function Requests() {
 
   return (
     <div>
-      <PageHeader title="Solicitudes" subtitle="Clases que los alumnos pidieron desde su app" />
+      <PageHeader title="Solicitudes" subtitle="Clases y trips que los alumnos pidieron desde su app" />
       <NotificationsCard compact />
       {requests.offline && <OfflineNote savedAt={requests.savedAt} />}
       {requests.error && <ErrorBox message={requests.error} onRetry={requests.reload} />}
@@ -63,8 +64,10 @@ export default function Requests() {
           text={`Cuando un alumno pida una clase en ${STUDENTS_APP_URL.replace(/^https?:\/\//, '')}, aparece acá con sus datos, el día y el horario. Vos solo ponés el precio por hora.`} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {list.map((r) => <RequestCard key={r.id} request={r} instructors={active} allInstructors={instructors.data ?? []}
-            onDone={() => { reloadAll(); instructors.reload() }} />)}
+          {list.map((r) => r.kind === 'trip'
+            ? <TripRequestCard key={r.id} request={r} instructors={instructors.data ?? []} onDone={() => { reloadAll(); instructors.reload() }} />
+            : <RequestCard key={r.id} request={r} instructors={active} allInstructors={instructors.data ?? []}
+              onDone={() => { reloadAll(); instructors.reload() }} />)}
         </div>
       )}
       <UpcomingSection />

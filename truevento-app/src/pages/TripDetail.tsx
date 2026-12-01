@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { EmptyState, ErrorBox, Field, Icon, Loading, Spinner, Stat, useConfirm, useToast } from '../components/ui'
 import {
   addTripExpense, addTripParticipant, createClass, deleteTrip, fetchInstructors, fetchStudents, fetchTrip, fetchTripExpenseHistory,
-  removeTripExpense, removeTripParticipant, updateTrip, updateTripParticipant,
+  linkTripClass, removeTripExpense, removeTripParticipant, updateTrip, updateTripParticipant,
 } from '../lib/api'
 import { formatDate } from '../lib/dates'
 import { friendlyError } from '../lib/errors'
@@ -62,7 +62,7 @@ export default function TripDetail() {
         <Stat tone="violet" label="Le quedó a la escuela" value={formatMoney(m.profit + c.profit, currency)} hint={`Trip ${formatMoney(m.profit, currency)} + clases ${formatMoney(c.profit, currency)}`} />
       </div>
 
-      <Participants tripId={trip.id} participants={trip.participants} students={students.data ?? []} onChanged={reload} />
+      <Participants trip={trip} participants={trip.participants} students={students.data ?? []} onChanged={reload} />
       <Expenses tripId={trip.id} expenses={trip.expenses} onChanged={reload} />
       <TripClasses trip={trip} classes={classes} students={students.data ?? []} instructors={instructors.data ?? []} onChanged={reload} />
 
@@ -84,8 +84,8 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
   )
 }
 
-function Participants({ tripId, participants, students, onChanged }: {
-  tripId: string; participants: import('../lib/types').TripParticipant[]; students: import('../lib/types').Student[]; onChanged: () => void
+function Participants({ trip, participants, students, onChanged }: {
+  trip: import('../lib/types').Trip; participants: import('../lib/types').TripParticipant[]; students: import('../lib/types').Student[]; onChanged: () => void
 }) {
   const { currency } = useAuth()
   const toast = useToast()
@@ -100,12 +100,12 @@ function Participants({ tripId, participants, students, onChanged }: {
     const p = money(price)
     if (p === null) return setError('Escribí cuánto pagó por el trip (lo acordado, 0 si nada).')
     setBusy(true)
-    try { await addTripParticipant(tripId, student, p); setStudent(''); setPrice(''); onChanged() } catch (err) { setError(friendlyError(err)) } finally { setBusy(false) }
+    try { await addTripParticipant(trip.id, student, p); setStudent(''); setPrice(''); onChanged() } catch (err) { setError(friendlyError(err)) } finally { setBusy(false) }
   }
   return (
     <Section title="Alumnos del trip" subtitle="Cada uno con el precio que acordó (descuentos incluidos).">
       <ul className="divide-y divide-line">
-        {participants.map((p) => <ParticipantRow key={p.id} p={p} currency={currency} onChanged={onChanged} onError={(m) => toast(m, 'error')} />)}
+        {participants.map((p) => <ParticipantRow key={p.id} p={p} trip={trip} currency={currency} onChanged={onChanged} onError={(m) => toast(m, 'error')} />)}
       </ul>
       <form onSubmit={add} className="mt-3 grid gap-3 rounded-xl bg-surface-2 p-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
         <Field label="Alumno">{(id) => (
@@ -122,13 +122,31 @@ function Participants({ tripId, participants, students, onChanged }: {
   )
 }
 
-function ParticipantRow({ p, currency, onChanged, onError }: {
-  p: import('../lib/types').TripParticipant; currency: string; onChanged: () => void; onError: (m: string) => void
+function ParticipantRow({ p, trip, currency, onChanged, onError }: {
+  p: import('../lib/types').TripParticipant; trip: import('../lib/types').Trip; currency: string; onChanged: () => void; onError: (m: string) => void
 }) {
+  const { session } = useAuth()
+  const toast = useToast()
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(String(p.price).replace('.', ','))
+  const [registering, setRegistering] = useState(false)
+  // the class hours the student asked for in the app: registered as a normal class once given
+  async function registerClass() {
+    if (!p.class_instructor_id || p.class_rate == null) return onError('Falta el instructor o el precio de la clase.')
+    setRegistering(true)
+    try {
+      const id = crypto.randomUUID()
+      const res = await createClass({ id, student_id: p.student_id, instructor_id: p.class_instructor_id, class_date: trip.trip_date, hours: p.class_hours ?? 0,
+        student_rate: p.class_rate, instructor_rate: p.class_pay ?? undefined, notes: `Trip: ${trip.title}`, trip_id: trip.id }, session!.user.id)
+      if (res === 'queued') return toast('Sin conexión: la clase se guarda cuando vuelva internet. Después marcala de nuevo.')
+      await linkTripClass(p.id, id)
+      toast('Clase del trip registrada.')
+      onChanged()
+    } catch (err) { onError(friendlyError(err)) } finally { setRegistering(false) }
+  }
   return (
-    <li className="flex items-center justify-between gap-3 py-2.5">
+    <li className="py-2.5">
+    <div className="flex items-center justify-between gap-3">
       <span className="min-w-0 truncate font-medium">{p.student?.full_name ?? 'Alumno'}</span>
       {editing ? (
         <span className="flex items-center gap-2">
@@ -145,6 +163,17 @@ function ParticipantRow({ p, currency, onChanged, onError }: {
             onClick={async () => { try { await removeTripParticipant(p.id); onChanged() } catch (err) { onError(friendlyError(err)) } }}><Icon name="x" className="h-4 w-4" /></button>
         </span>
       )}
+    </div>
+    {(p.class_hours ?? 0) > 0 && (
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-2 px-3 py-2 text-sm">
+        <span className="text-ink-soft">Clase pedida: <b className="font-semibold text-ink">{formatHours(p.class_hours ?? 0)}</b>
+          {p.class_instructor?.full_name ? <> con <b className="font-semibold text-ink">{p.class_instructor.full_name}</b></> : null}
+          {p.class_rate != null ? <> · {formatMoney(p.class_rate, currency)}/h</> : null}</span>
+        {p.class_id
+          ? <span className="inline-flex items-center gap-1 font-semibold text-[#11803f]"><Icon name="check" className="h-4 w-4" /> Clase registrada</span>
+          : <button type="button" className="btn-dark min-h-9 px-3 py-1.5 text-sm" disabled={registering} onClick={() => void registerClass()}>{registering && <Spinner />} Registrar clase</button>}
+      </div>
+    )}
     </li>
   )
 }

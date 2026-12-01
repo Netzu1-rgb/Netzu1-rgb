@@ -269,7 +269,7 @@ export async function fetchRequests(): Promise<ClassRequest[]> {
   const t = new Date()
   const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
   const rows = check(await supabase.from('lessons')
-    .select('id, lesson_date, start_time, hours, class_lang, rules_accepted_at, student_note, instructor_id, created_at, student:students(*)')
+    .select('id, kind, lesson_date, start_time, hours, class_lang, rules_accepted_at, student_note, instructor_id, created_at, student:students(*)')
     .eq('status', 'requested').gte('lesson_date', today)
     .order('lesson_date').order('start_time')) as unknown as ClassRequest[]
   return rows.map((r) => ({ ...r, hours: Number(r.hours), start_time: r.start_time?.slice(0, 5) ?? null, student: normalizeStudent(r.student) }))
@@ -282,7 +282,7 @@ export async function fetchRequests(): Promise<ClassRequest[]> {
 export async function fetchPriceless(): Promise<PricelessStudent[]> {
   const rows = check(await supabase.from('lessons')
     .select('id, lesson_date, start_time, hours, instructor:instructors(full_name), student:students!inner(*)')
-    .eq('status', 'confirmed').is('student.hourly_rate', null)
+    .eq('status', 'confirmed').eq('kind', 'class').is('student.hourly_rate', null)
     .order('lesson_date').order('start_time')) as unknown as
     { id: string; lesson_date: string; start_time: string; hours: number; instructor: { full_name: string } | null; student: Student }[]
   const by = new Map<string, PricelessStudent>()
@@ -329,12 +329,15 @@ export async function rejectRequest(lessonId: string) {
 // ------------------------------------------------------------------ trips (admins only)
 
 const TRIP_COLUMNS = 'id, trip_date, title, status, notes, ' +
-  'participants:trip_participants(id, trip_id, student_id, price, student:students(full_name)), ' +
+  'participants:trip_participants(id, trip_id, student_id, price, class_hours, class_instructor_id, class_rate, class_pay, class_id, student:students(full_name), class_instructor:instructors(full_name)), ' +
   'expenses:trip_expenses(id, trip_id, kind, name, amount)'
 
 const normalizeTrip = (t: Trip): Trip => ({
   ...t,
-  participants: (t.participants ?? []).map((p) => ({ ...p, price: Number(p.price) }))
+  participants: (t.participants ?? []).map((p) => ({
+    ...p, price: Number(p.price), class_hours: Number(p.class_hours ?? 0),
+    class_rate: p.class_rate == null ? null : Number(p.class_rate), class_pay: p.class_pay == null ? null : Number(p.class_pay),
+  }))
     .sort((a, b) => (a.student?.full_name ?? '').localeCompare(b.student?.full_name ?? '')),
   expenses: (t.expenses ?? []).map((e) => ({ ...e, amount: Number(e.amount) })),
 })
@@ -373,6 +376,16 @@ export async function addTripParticipant(tripId: string, studentId: string, pric
 
 export async function updateTripParticipant(id: string, price: number) {
   check(await supabase.from('trip_participants').update({ price }).eq('id', id))
+}
+
+/** A student's trip request: agreed price and departure time, and who teaches the class hours asked for. */
+export async function confirmTripRequest(lessonId: string, price: number, time: string, instructorId: string | null, rate: number | null, pay: number | null): Promise<string> {
+  return check(await supabase.rpc('confirm_trip_request', { p_lesson: lessonId, p_price: price, p_time: time, p_instructor: instructorId, p_rate: rate, p_pay: pay })) as string
+}
+
+/** The class a participant asked for, once given: registered as a normal class of the trip. */
+export async function linkTripClass(participantId: string, classId: string) {
+  check(await supabase.from('trip_participants').update({ class_id: classId }).eq('id', participantId))
 }
 
 export async function removeTripParticipant(id: string) {

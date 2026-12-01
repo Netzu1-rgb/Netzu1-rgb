@@ -9,3 +9,6 @@ supabase/.branches
 supabase/.temp
 *.log
 dist-demo
+
+# screenshots written by the end-to-end tests
+tests/e2e/*.png
