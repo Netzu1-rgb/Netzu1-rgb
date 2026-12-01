@@ -43,7 +43,7 @@ reset role;
 
 \echo '2. first use: an admin with their name'
 select tests.act_as('00000000-0000-0000-0000-0000000000a2');
-select tests.fails($$select public.claim_admin_code('TESTADM8', 'Juan Musarra')$$) as "wrong code";
+do $$ begin assert public.claim_admin_code('TESTADM8', 'Juan Musarra') ->> 'error' like 'El código no es válido%', 'wrong code'; end $$;
 select tests.fails($$select public.claim_admin_code('TESTADM9', 'J')$$) as "name required";
 select public.claim_admin_code('TestAdm9', 'Juan Musarra');
 do $$ begin assert (public.app_me() ->> 'role') = 'admin' and (public.app_me() ->> 'full_name') = 'Juan Musarra'; end $$;
@@ -67,14 +67,14 @@ set role anon;
 do $$ begin assert public.invite_preview('TESTADM9') is null, 'no longer valid'; end $$;
 reset role;
 select tests.act_as('00000000-0000-0000-0000-0000000000a4');
-select tests.fails($$select public.claim_admin_code('TESTADM9', 'Otro')$$) as "used up";
+do $$ begin assert public.claim_admin_code('TESTADM9', 'Otro') ->> 'error' like 'El código no es válido%', 'used up'; end $$;
 reset role;
 do $$ begin assert (select role from public.profiles where id = '00000000-0000-0000-0000-0000000000a4') is distinct from 'admin'; end $$;
 
 \echo '5. an expired code does not work'
 update private.admin_codes set uses_left = 5, expires_at = now() - interval '1 minute';
 select tests.act_as('00000000-0000-0000-0000-0000000000a5');
-select tests.fails($$select public.claim_admin_code('TESTADM9', 'Tarde')$$) as "expired";
+do $$ begin assert public.claim_admin_code('TESTADM9', 'Tarde') ->> 'error' like 'El código no es válido%', 'expired'; end $$;
 reset role;
 
 \echo '6. regular invitations still work'

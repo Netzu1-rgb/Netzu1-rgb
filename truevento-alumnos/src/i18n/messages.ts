@@ -1433,6 +1433,7 @@ export const en: Dict = {
 
 /** Messages the database sends in Spanish, translated for the other languages. */
 export const DB_MESSAGES: Record<string, { pt: string; en: string; es?: string }> = {
+  'Demasiados intentos. Espera 15 minutos y prueba de nuevo.': { pt: 'Muitas tentativas. Espere 15 minutos e tente de novo.', en: 'Too many attempts. Wait 15 minutes and try again.' },
   'Alumno inexistente.': { pt: 'Aluno inexistente.', en: 'Student not found.' },
   'Clase inexistente.': { pt: 'Aula inexistente.', en: 'Lesson not found.' },
   'Duración inválida: usá cuartos de hora (1:00, 1:30...), hasta 8 horas.': { es: 'Duración inválida: usa cuartos de hora (1:00, 1:30...), hasta 8 horas.', pt: 'Duração inválida: use quartos de hora (1:00, 1:30...), até 8 horas.', en: 'Invalid duration: use quarter hours (1:00, 1:30...), up to 8 hours.' },

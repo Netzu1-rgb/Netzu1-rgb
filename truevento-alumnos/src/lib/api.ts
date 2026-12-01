@@ -75,7 +75,9 @@ export async function claimInvite(code: string) {
 
 /** The school's admin code: this account becomes an admin. */
 export async function claimAdminCode(code: string, name: string) {
-  check(await supabase.rpc('claim_admin_code', { p_code: code, p_name: name }))
+  // a wrong code comes back as { error } (so the database can count the attempt)
+  const r = check(await supabase.rpc('claim_admin_code', { p_code: code, p_name: name })) as { error?: string } | null
+  if (r?.error) throw Object.assign(new Error(r.error), { code: 'P0001' })
 }
 
 export async function invitePreview(code: string): Promise<InvitePreview | null> {
