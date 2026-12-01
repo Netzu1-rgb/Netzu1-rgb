@@ -80,7 +80,8 @@ export function useOnline(): boolean {
  */
 export type Browser = 'ios26' | 'ios18' | 'ios-chrome' | 'ipad' | 'in-app' | 'android' | 'desktop'
 export function detectBrowser(ua: string = navigator.userAgent, touch = navigator.maxTouchPoints ?? 0, platform = navigator.platform): Browser {
-  if (/Instagram|FBAN|FBAV|FB_IAB|Line\//.test(ua)) return 'in-app'
+  // inside another app (Instagram, Facebook, the Google app, LinkedIn, TikTok, Snapchat, X…): it cannot install
+  if (/Instagram|FBAN|FBAV|FB_IAB|Line\/|GSA\/|LinkedInApp|musical_ly|BytedanceWebview|Snapchat|Twitter for/.test(ua)) return 'in-app'
   if (/android/i.test(ua)) return 'android'
   const ipad = /iPad/.test(ua) || (platform === 'MacIntel' && touch > 1)
   if (!/iPhone|iPod/.test(ua) && !ipad) return 'desktop'

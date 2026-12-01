@@ -6,7 +6,7 @@ const WEB = process.env.WEB || 'http://127.0.0.1:8790/'
 const INS = process.env.INS || 'http://127.0.0.1:8767/instalar.html'
 const APP = process.env.APP || 'http://127.0.0.1:5174/'
 const webKind = (t) => /Abre esta página/.test(t) ? 'inapp' : /Escanea/.test(t) ? 'desktop' : /iOS 26/.test(t) ? 'ios26' : /iOS 18/.test(t) ? 'ios18' : /Chrome|Firefox|Edge/.test(t) ? 'chrome' : /Android/.test(t) ? 'android' : '?' + t.slice(0, 40)
-const appKind = (t) => !t ? 'desktop' : /otra app/.test(t) ? 'in-app' : /iOS 26/.test(t) ? 'ios26' : /iOS 18/.test(t) ? 'ios18' : /Chrome|Firefox|Edge/.test(t) ? 'ios-chrome' : /iPad/.test(t) ? 'ipad' : /Android/.test(t) ? 'android' : '?' + t
+const appKind = (t) => !t ? 'desktop' : /otra app|app de Google/.test(t) ? 'in-app' : /iOS 26/.test(t) ? 'ios26' : /iOS 18/.test(t) ? 'ios18' : /Chrome|Firefox|Edge/.test(t) ? 'ios-chrome' : /iPad/.test(t) ? 'ipad' : /Android/.test(t) ? 'android' : '?' + t
 ;(async () => {
   const b = await chromium.launch()
   let bad = 0

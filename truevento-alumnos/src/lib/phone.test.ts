@@ -65,5 +65,7 @@ describe('detectBrowser on iOS 26 (frozen "OS 18_6") and inside other apps', () 
   })
   it('an app\'s own browser (no "Safari/") cannot install', () => {
     expect(detectBrowser(ios('Mobile/15E148'), 5, 'iPhone')).toBe('in-app')
+    // the Google app identifies itself with "Safari/" as well
+    expect(detectBrowser(ios('GSA/390.0.787484018 Mobile/15E148 Safari/604.1'), 5, 'iPhone')).toBe('in-app')
   })
 })

@@ -19,6 +19,9 @@ module.exports = [
   // inside other apps (no "Safari/" or an app's own mark)
   { name: 'iPhone Instagram', ua: I('18_6', 'Mobile/15E148 Instagram 350.0.0.29.106 (iPhone15,3; iOS 18_6; es_AR)'), web: 'inapp', ins: 'inapp', app: 'in-app' },
   { name: 'iPhone Facebook', ua: I('18_6', 'Mobile/15E148 [FBAN/FBIOS;FBAV/490.0.0.30.106;FBBV/1;FBDV/iPhone15,3]'), web: 'inapp', ins: 'inapp', app: 'in-app' },
+  // the Google app says "Safari/" too: it is still not Safari and cannot install
+  { name: 'iPhone app de Google', ua: I('18_6', 'GSA/390.0.787484018 Mobile/15E148 Safari/604.1'), web: 'inapp', ins: 'inapp', app: 'in-app' },
+  { name: 'iPhone LinkedIn', ua: I('18_6', 'Mobile/15E148 [LinkedInApp]/9.30.1530'), web: 'inapp', ins: 'inapp', app: 'in-app' },
   { name: 'iPhone WhatsApp / Claude (app browser)', ua: I('18_6', 'Mobile/15E148'), web: 'inapp', ins: 'inapp', app: 'in-app' },
   // iPad (says it is a Mac; known by its touch screen)
   { name: 'iPad iOS 26 Safari', ua: IPAD('Version/26.0 Safari/605.1.15'), ipad: true, web: 'ios26', ins: 'ios26', app: 'ipad' },
