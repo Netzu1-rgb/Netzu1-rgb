@@ -18,6 +18,8 @@ const RegisterClass = lazy(() => import('./pages/RegisterClass'))
 const Students = lazy(() => import('./pages/Students'))
 const StudentDetail = lazy(() => import('./pages/StudentDetail'))
 const Instructors = lazy(() => import('./pages/Instructors'))
+const Trips = lazy(() => import('./pages/Trips'))
+const TripDetail = lazy(() => import('./pages/TripDetail'))
 const Requests = lazy(() => import('./pages/Requests'))
 const Settlements = lazy(() => import('./pages/Settlements'))
 const History = lazy(() => import('./pages/History'))
@@ -91,6 +93,8 @@ function Screens() {
         <Route path="/alumnos/:id" element={<StudentDetail />} />
         <Route path="/instructores" element={<AdminOnly><Instructors /></AdminOnly>} />
         <Route path="/solicitudes" element={<AdminOnly><Requests /></AdminOnly>} />
+        <Route path="/trips" element={<AdminOnly><Trips /></AdminOnly>} />
+        <Route path="/trips/:id" element={<AdminOnly><TripDetail /></AdminOnly>} />
         <Route path="/liquidaciones" element={<Settlements />} />
         <Route path="/historial" element={<History />} />
         <Route path="/configuracion" element={<Settings />} />

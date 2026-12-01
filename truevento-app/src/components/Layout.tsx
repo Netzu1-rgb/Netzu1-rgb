@@ -18,6 +18,7 @@ const NAV: NavItem[] = [
   { to: '/solicitudes', label: 'Solicitudes', icon: 'calendar', adminOnly: true },
   { to: '/alumnos', label: 'Alumnos', icon: 'users' },
   { to: '/instructores', label: 'Instructores', icon: 'kite', adminOnly: true },
+  { to: '/trips', label: 'Trips', icon: 'calendar', adminOnly: true },
   { to: '/liquidaciones', label: 'Liquidaciones', icon: 'wallet' },
   { to: '/historial', label: 'Historial', icon: 'list' },
   { to: '/configuracion', label: 'Configuración', icon: 'settings' },

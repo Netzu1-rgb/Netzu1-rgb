@@ -5,11 +5,12 @@ import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, 
 import { useAuth } from '../context/AuthContext'
 import PeriodFilter from '../components/PeriodFilter'
 import { ErrorBox, Icon, Loading, OfflineNote, PageHeader, Stat } from '../components/ui'
-import { fetchClasses, fetchFirstClassDate, fetchPendingPayouts, fetchPriceless, fetchRequests, fetchStudents } from '../lib/api'
+import { fetchClasses, fetchFirstClassDate, fetchTrips, fetchPendingPayouts, fetchPriceless, fetchRequests, fetchStudents } from '../lib/api'
 import { useData } from '../lib/useData'
 import { chartBuckets, describePeriod, today, type Period } from '../lib/dates'
 import { formatHours, formatMoney, formatNumber, sumAmounts, sumHours } from '../lib/money'
-import type { ClassRow } from '../lib/types'
+import type { ClassRow, Trip } from '../lib/types'
+import { tripMoney } from '../lib/trips'
 
 // logo palette: blue for what is charged, violet for what the school keeps, pink for instructor pay
 const SKY = '#4f5fe6'
@@ -38,6 +39,13 @@ export default function Dashboard() {
   const classes = useData(`${uid}:classes:${period.from}:${period.to}`, () => fetchClasses({ from: period.from, to: period.to }))
   const pending = useData(`${uid}:pending-payouts`, fetchPendingPayouts)
   const students = useData(`${uid}:students`, fetchStudents)
+  // trips (admins): what the students paid for them minus what the school spent (driver, food…)
+  const trips = useData(isAdmin ? `${uid}:trips:${period.from}:${period.to}` : null, () => fetchTrips({ from: period.from, to: period.to }))
+  const tripRows = useMemo(() => (trips.data ?? []).filter((t) => t.status !== 'cancelled'), [trips.data])
+  const tripTotals = useMemo(() => {
+    const ms = tripRows.map(tripMoney)
+    return { count: tripRows.length, income: sumAmounts(ms.map((m) => m.income)), expenses: sumAmounts(ms.map((m) => m.expenses)), profit: sumAmounts(ms.map((m) => m.profit)) }
+  }, [tripRows])
 
   const rows = classes.data ?? []
   const totals = useMemo(() => ({
@@ -50,7 +58,7 @@ export default function Dashboard() {
   }), [rows])
   const pendingTotal = sumAmounts((pending.data ?? []).map((p) => p.instructor_pay))
 
-  const series = useMemo(() => buildSeries(rows, period), [rows, period])
+  const series = useMemo(() => buildSeries(rows, period, tripRows), [rows, period, tripRows])
   const byInstructor = useMemo(() => {
     const m = new Map<string, { name: string; hours: number }>()
     for (const r of rows) {
@@ -81,13 +89,17 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {isAdmin ? (
               <>
-                <Stat tone="dark" label="Ingresos totales" value={formatMoney(totals.revenue, currency)} hint={describePeriod(period)} />
-                <Stat tone="violet" label="Ganancia neta" value={formatMoney(totals.profit, currency)}
-                  hint={`Pagos a instructores: ${formatMoney(totals.pay, currency)}`} />
+                <Stat tone="dark" label="Ingresos totales" value={formatMoney(totals.revenue + tripTotals.income, currency)} hint={describePeriod(period)} />
+                <Stat tone="violet" label="Ganancia neta" value={formatMoney(totals.profit + tripTotals.profit, currency)}
+                  hint={`Pagos a instructores: ${formatMoney(totals.pay, currency)}${tripTotals.expenses ? ` · gastos de trips: ${formatMoney(tripTotals.expenses, currency)}` : ''}`} />
                 <Stat label="Horas de clase" value={formatHours(totals.hours)} />
                 <Stat label="Clases realizadas" value={formatNumber(totals.classes)} />
                 <Stat label="Alumnos registrados" value={formatNumber(students.data?.length ?? 0)}
                   hint={`${totals.studentsInPeriod} con clases en el período`} />
+                <Link to="/trips" className="block">
+                  <Stat label="Trips" value={formatMoney(tripTotals.profit, currency)}
+                    hint={`${tripTotals.count} ${tripTotals.count === 1 ? 'trip' : 'trips'} · cobrado ${formatMoney(tripTotals.income, currency)} · gastos ${formatMoney(tripTotals.expenses, currency)} →`} />
+                </Link>
                 <Link to="/liquidaciones" className="block">
                   <Stat tone="coral" label="Pendiente a externos" value={formatMoney(pendingTotal, currency)}
                     hint="Todas las clases sin liquidar →" />
@@ -233,7 +245,7 @@ function compactMoney(v: number, currency: string) {
   }).format(v)
 }
 
-function buildSeries(rows: ClassRow[], period: Period) {
+function buildSeries(rows: ClassRow[], period: Period, trips: Trip[] = []) {
   const { buckets, keyOf, unit } = chartBuckets(period.from, period.to)
   const acc = new Map(buckets.map((b) => [b.key, { label: b.label, title: b.title, revenue: [] as number[], profit: [] as number[] }]))
   for (const r of rows) {
@@ -241,6 +253,14 @@ function buildSeries(rows: ClassRow[], period: Period) {
     if (b) {
       b.revenue.push(r.total_amount)
       b.profit.push(r.school_profit)
+    }
+  }
+  for (const t of trips) {
+    const b = acc.get(keyOf(t.trip_date))
+    if (b) {
+      const m = tripMoney(t)
+      b.revenue.push(m.income)
+      b.profit.push(m.profit)
     }
   }
   return {

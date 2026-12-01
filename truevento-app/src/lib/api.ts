@@ -3,6 +3,7 @@ import { enqueue } from './offline'
 import { isNetworkError } from './errors'
 import type {
   ClassRequest, ClassRow, PricelessStudent, UpcomingLesson, Instructor, NewClassInput, NewInstructorInput, NewStudentInput, Profile, SchoolSettings, Settlement, Student,
+  Trip, TripExpense, TripExpenseKind,
 } from './types'
 
 // All reads and writes go through here. Every function throws on error so callers
@@ -15,7 +16,7 @@ function check<T>(res: { data: T | null; error: unknown }): T {
 
 const CLASS_COLUMNS =
   'id, student_id, instructor_id, class_date, hours, student_rate, instructor_rate, instructor_kind, ' +
-  'total_amount, instructor_pay, school_profit, notes, settlement_id, created_at, ' +
+  'total_amount, instructor_pay, school_profit, notes, settlement_id, trip_id, created_at, ' +
   'student:students(full_name), instructor:instructors(full_name)'
 
 const MAX_ROWS = 10000
@@ -323,4 +324,72 @@ export async function busyTimes(date: string, excludeId: string): Promise<{ star
 
 export async function rejectRequest(lessonId: string) {
   check(await supabase.rpc('cancel_lesson', { p_lesson: lessonId, p_note: null }))
+}
+
+// ------------------------------------------------------------------ trips (admins only)
+
+const TRIP_COLUMNS = 'id, trip_date, title, status, notes, ' +
+  'participants:trip_participants(id, trip_id, student_id, price, student:students(full_name)), ' +
+  'expenses:trip_expenses(id, trip_id, kind, name, amount)'
+
+const normalizeTrip = (t: Trip): Trip => ({
+  ...t,
+  participants: (t.participants ?? []).map((p) => ({ ...p, price: Number(p.price) }))
+    .sort((a, b) => (a.student?.full_name ?? '').localeCompare(b.student?.full_name ?? '')),
+  expenses: (t.expenses ?? []).map((e) => ({ ...e, amount: Number(e.amount) })),
+})
+
+export async function fetchTrips(f: { from?: string; to?: string } = {}): Promise<Trip[]> {
+  let q = supabase.from('trips').select(TRIP_COLUMNS)
+  if (f.from) q = q.gte('trip_date', f.from)
+  if (f.to) q = q.lte('trip_date', f.to)
+  const rows = check(await q.order('trip_date', { ascending: false }).limit(MAX_ROWS)) as unknown as Trip[]
+  return rows.map(normalizeTrip)
+}
+
+export async function fetchTrip(id: string): Promise<{ trip: Trip; classes: ClassRow[] } | null> {
+  const row = check(await supabase.from('trips').select(TRIP_COLUMNS).eq('id', id).maybeSingle()) as unknown as Trip | null
+  if (!row) return null
+  const classes = check(await supabase.from('classes').select(CLASS_COLUMNS).eq('trip_id', id).order('created_at')) as unknown as ClassRow[]
+  return { trip: normalizeTrip(row), classes: classes.map(normalizeClass) }
+}
+
+export async function createTrip(input: { trip_date: string; title: string }): Promise<string> {
+  const row = check(await supabase.from('trips').insert({ trip_date: input.trip_date, title: input.title.trim() || 'Full day en la lagoa' }).select('id').single()) as { id: string }
+  return row.id
+}
+
+export async function updateTrip(id: string, patch: Partial<Pick<Trip, 'trip_date' | 'title' | 'status' | 'notes'>>) {
+  check(await supabase.from('trips').update(patch).eq('id', id))
+}
+
+export async function deleteTrip(id: string) {
+  check(await supabase.from('trips').delete().eq('id', id))
+}
+
+export async function addTripParticipant(tripId: string, studentId: string, price: number) {
+  check(await supabase.from('trip_participants').insert({ trip_id: tripId, student_id: studentId, price }))
+}
+
+export async function updateTripParticipant(id: string, price: number) {
+  check(await supabase.from('trip_participants').update({ price }).eq('id', id))
+}
+
+export async function removeTripParticipant(id: string) {
+  check(await supabase.from('trip_participants').delete().eq('id', id))
+}
+
+export async function addTripExpense(tripId: string, kind: TripExpenseKind, name: string, amount: number) {
+  check(await supabase.from('trip_expenses').insert({ trip_id: tripId, kind, name: name.trim().replace(/\s+/g, ' '), amount }))
+}
+
+export async function removeTripExpense(id: string) {
+  check(await supabase.from('trip_expenses').delete().eq('id', id))
+}
+
+/** Every expense ever paid (for the history by name: drivers, places). */
+export async function fetchTripExpenseHistory(): Promise<(TripExpense & { trip: { trip_date: string; title: string } | null })[]> {
+  const rows = check(await supabase.from('trip_expenses').select('id, trip_id, kind, name, amount, trip:trips(trip_date, title)')
+    .order('created_at', { ascending: false }).limit(MAX_ROWS)) as unknown as (TripExpense & { trip: { trip_date: string; title: string } | null })[]
+  return rows.map((r) => ({ ...r, amount: Number(r.amount) }))
 }

@@ -60,6 +60,7 @@ export interface ClassRow {
   school_profit: number
   notes: string | null
   settlement_id: string | null
+  trip_id?: string | null
   created_at: string
   student?: { full_name: string } | null
   instructor?: { full_name: string } | null
@@ -89,6 +90,8 @@ export interface NewClassInput {
   student_rate: number
   instructor_rate?: number
   notes: string | null
+  /** a class given during a trip */
+  trip_id?: string | null
 }
 
 export interface NewInstructorInput {
@@ -149,4 +152,35 @@ export const EXPERIENCE_LABEL: Record<string, string> = {
   none: 'Nunca hizo kite',
   some: 'Tomó algunas clases',
   independent: 'Ya navega solo',
+}
+
+// ------------------------------------------------------------------ trips
+
+export type TripStatus = 'planned' | 'done' | 'cancelled'
+export type TripExpenseKind = 'driver' | 'food' | 'other'
+
+export interface TripParticipant {
+  id: string
+  trip_id: string
+  student_id: string
+  price: number
+  student?: { full_name: string } | null
+}
+
+export interface TripExpense {
+  id: string
+  trip_id: string
+  kind: TripExpenseKind
+  name: string
+  amount: number
+}
+
+export interface Trip {
+  id: string
+  trip_date: string
+  title: string
+  status: TripStatus
+  notes: string | null
+  participants: TripParticipant[]
+  expenses: TripExpense[]
 }
