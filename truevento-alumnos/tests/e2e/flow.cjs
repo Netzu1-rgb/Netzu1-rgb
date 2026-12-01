@@ -74,7 +74,11 @@ async function api(p, body, token) {
     // 4. the school confirms it (time agreed on WhatsApp, price per hour, instructor)
     const tok = (await api('/auth/v1/token?grant_type=password', { email: `${ADMIN.user}@truevento.com`, password: ADMIN.pass })).access_token
     const [lessonId, day] = lesson.split('|')
-    await api('/rest/v1/rpc/confirm_request', { p_lesson: lessonId, p_rate: 120, p_instructor: instructorId, p_time: '10:00', p_date: day, p_hours: 1.5 }, tok)
+    // a free time that day (earlier runs on the same local database may have taken some)
+    for (const time of ['10:00', '12:00', '14:00', '16:00', '08:00', '18:00']) {
+      try { await api('/rest/v1/rpc/confirm_request', { p_lesson: lessonId, p_rate: 120, p_instructor: instructorId, p_time: time, p_date: day, p_hours: 1.5 }, tok); break }
+      catch (e) { if (!/reservado/.test(e.message)) throw e }
+    }
     step('the school confirms it', sql(`select status from public.lessons where id = '${lessonId}'`) === 'confirmed')
 
     // 5. the student sees it confirmed, with her instructor
