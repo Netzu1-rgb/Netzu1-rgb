@@ -1,20 +1,3 @@
-tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Outfit', 'sans-serif'],
-                    },
-                    colors: {
-                        primary: '#0ea5e9',
-                        secondary: '#0284c7',
-                        accent: '#38bdf8',
-                        dark: '#0f172a',
-                    }
-                }
-            }
-        }
-
 // Multi-language System (ES, PT, EN)
         const translations = {
             es: {

@@ -1,0 +1,10 @@
+{
+  "name": "truevento-web",
+  "private": true,
+  "scripts": {
+    "css": "tailwindcss -c tailwind.config.cjs -i css/tailwind.src.css -o css/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

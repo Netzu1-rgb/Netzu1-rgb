@@ -5,7 +5,6 @@ import { setupSchool } from '../lib/api'
 import { friendlyError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
 import { CURRENCIES } from '../lib/currencies'
-import { SINGLE_USER } from '../lib/singleUser'
 
 /** First-run configuration: school name, the two owners and the currency. Runs once. */
 export default function Setup() {
@@ -67,7 +66,7 @@ export default function Setup() {
         <button type="submit" className="btn-primary w-full text-lg" disabled={busy}>
           {busy && <Spinner />} Guardar y empezar
         </button>
-        {!SINGLE_USER && (
+        {(
           <button type="button" className="w-full text-sm font-semibold text-ink-mute" onClick={() => void signOut()}>
             Salir
           </button>

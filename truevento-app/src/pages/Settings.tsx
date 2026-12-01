@@ -8,7 +8,6 @@ import { useInstall } from '../lib/pwa'
 import { CURRENCIES } from '../lib/currencies'
 import { ErrorBox, Field, Icon, PageHeader, Spinner, useConfirm, useToast } from '../components/ui'
 import { supabase } from '../lib/supabase'
-import { SINGLE_USER } from '../lib/singleUser'
 import { DemoReset } from '../components/Layout'
 import { useTheme, type ThemeChoice } from '../lib/theme'
 import { NotificationsCard } from '../components/NotificationsCard'
@@ -45,7 +44,7 @@ export default function Settings() {
           <dt className="text-ink-mute">Usuario</dt><dd className="font-medium">{profile?.username ?? session?.user.email}</dd>
           <dt className="text-ink-mute">Rol</dt><dd className="font-medium">{isAdmin ? 'Administrador' : 'Instructor'}</dd>
         </dl>
-        {!SINGLE_USER && (
+        {(
           <>
             <ChangePassword />
             <button type="button" className="btn-ghost mt-5 w-full text-coral" onClick={() => void logout()}>
@@ -235,7 +234,9 @@ function ChangePassword() {
         const { error: err } = await supabase.auth.updateUser({ password: pw })
         setBusy(false)
         if (err) return setError(friendlyError(err))
-        toast('Contraseña actualizada.')
+        // whoever had signed in with the old password, on any other device, is signed out
+        await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
+        toast('Contraseña actualizada. Se cerró la sesión en los demás dispositivos.')
         setPw('')
         setOpen(false)
       }}>{busy && <Spinner />} Guardar contraseña</button>
