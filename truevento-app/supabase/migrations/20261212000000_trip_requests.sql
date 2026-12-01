@@ -103,6 +103,7 @@ begin
     set price = excluded.price, lesson_id = excluded.lesson_id, class_hours = excluded.class_hours,
         class_instructor_id = excluded.class_instructor_id, class_rate = excluded.class_rate, class_pay = excluded.class_pay;
 
+  perform set_config('truevento.trip_confirm', 'on', true);
   update public.lessons
      set status = 'confirmed', start_time = p_time, instructor_id = case when l.hours > 0 then p_instructor end
    where id = l.id;
@@ -123,24 +124,19 @@ create trigger lessons_trip_cancelled after update of status on public.lessons
   for each row when (new.kind = 'trip' and new.status = 'cancelled' and old.status <> 'cancelled')
   execute function private.trip_request_cancelled();
 
--- trips are confirmed and closed only through the functions above (not as a class)
-do $$
-declare
-  def text;
+-- trips are confirmed only by confirm_trip_request (never as a class by confirm_lesson or complete_lesson)
+create or replace function private.lessons_trip_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
 begin
-  foreach def in array array['public.confirm_lesson(uuid, uuid, date, time, numeric, text)', 'public.complete_lesson(uuid, numeric, text, uuid[], uuid[])'] loop
-    def := pg_get_functiondef(def::regprocedure);
-    if position('l.kind = ''trip''' in def) = 0 then
-      def := regexp_replace(def,
-        '(select \* into l from public\.lessons where id = p_lesson for update;\s*if not found then\s*raise exception ''Clase inexistente\.'' using errcode = ''P0001'';\s*end if;)',
-        E'\\1\n  if l.kind = ''trip'' then\n    raise exception ''Los trips se confirman en la gestión (Solicitudes).'' using errcode = ''P0001'';\n  end if;');
-      if position('l.kind = ''trip''' in def) = 0 then
-        raise exception 'could not add the trip check';
-      end if;
-      execute def;
-    end if;
-  end loop;
+  if new.kind = 'trip' and new.status in ('confirmed', 'done') and new.status is distinct from old.status
+     and current_setting('truevento.trip_confirm', true) is distinct from 'on' then
+    raise exception 'Los trips se confirman en la gestión (Solicitudes).' using errcode = 'P0001';
+  end if;
+  return new;
 end $$;
+drop trigger if exists lessons_trip_guard on public.lessons;
+create trigger lessons_trip_guard before update of status on public.lessons
+  for each row execute function private.lessons_trip_guard();
 
 -- the agenda also says which ones are trips
 drop function if exists public.agenda(date, date);
@@ -184,9 +180,10 @@ begin
   if position('new.kind' in def) > 0 then return; end if;
   for i in 1 .. array_length(pairs, 1) loop
     if position(pairs[i][1] in def) = 0 then
-      raise exception 'lessons_notify: text not found: %', pairs[i][1];
+      raise notice 'lessons_notify: text not found, left as it is: %', pairs[i][1];
+    else
+      def := replace(def, pairs[i][1], pairs[i][2]);
     end if;
-    def := replace(def, pairs[i][1], pairs[i][2]);
   end loop;
   execute def;
 end $$;
@@ -198,7 +195,7 @@ declare
   a text := $a$' pidió el ' || day || ' · ' || dur$a$;
 begin
   if position('''un trip el ''' in def) > 0 then return; end if;
-  if position(a in def) = 0 then raise exception 'lessons_notify: request text not found'; end if;
+  if position(a in def) = 0 then raise notice 'lessons_notify: request text not found, left as it is'; return; end if;
   def := replace(def, a, $b$' pidió ' || case when new.kind = 'trip' then 'un trip el ' || day || case when new.hours > 0 then ' + ' || dur || ' de clase' else '' end else 'el ' || day || ' · ' || dur end$b$);
   execute def;
 end $$;
