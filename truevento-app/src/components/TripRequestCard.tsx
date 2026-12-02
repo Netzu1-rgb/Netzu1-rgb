@@ -8,6 +8,7 @@ import type { ClassRequest, Instructor } from '../lib/types'
 import { openWhatsApp, waLink } from '../lib/whatsapp'
 import InstructorPicker, { choiceError, choicePay, emptyChoice, resolveInstructor, type InstructorChoice } from './InstructorPicker'
 import { ErrorBox, Field, Icon, Spinner, useConfirm, useToast } from './ui'
+import { SCHOOL } from '../school'
 
 const toInput = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
 const money = (s: string) => { const n = parseDecimal(s); return n !== null && n >= 0 && hasAtMostTwoDecimals(n) ? n : null }
@@ -64,7 +65,7 @@ export default function TripRequestCard({ request: r, instructors, onDone }: { r
     <article className="card overflow-hidden">
       <div className="brand-gradient px-4 py-3 text-white">
         <div className="text-xs font-bold uppercase tracking-wide opacity-90">Pedido de trip</div>
-        <div className="font-display text-lg font-bold">Full day en la lagoa · {longDay(r.lesson_date)}</div>
+        <div className="font-display text-lg font-bold">{SCHOOL.trip.name.es} · {longDay(r.lesson_date)}</div>
         <div className="text-sm opacity-90">{withClass ? `+ ${formatHours(r.hours)} de clase` : 'Solo el trip, sin clase'}</div>
       </div>
       <div className="space-y-4 p-4">

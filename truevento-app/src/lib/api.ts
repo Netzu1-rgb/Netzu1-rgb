@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import { enqueue } from './offline'
 import { isNetworkError } from './errors'
+import { SCHOOL } from '../school'
 import type {
   ClassRequest, ClassRow, PricelessStudent, UpcomingLesson, Instructor, NewClassInput, NewInstructorInput, NewStudentInput, Profile, SchoolSettings, Settlement, Student,
   Trip, TripExpense, TripExpenseKind,
@@ -358,7 +359,7 @@ export async function fetchTrip(id: string): Promise<{ trip: Trip; classes: Clas
 }
 
 export async function createTrip(input: { trip_date: string; title: string }): Promise<string> {
-  const row = check(await supabase.from('trips').insert({ trip_date: input.trip_date, title: input.title.trim() || 'Full day en la lagoa' }).select('id').single()) as { id: string }
+  const row = check(await supabase.from('trips').insert({ trip_date: input.trip_date, title: input.title.trim() || SCHOOL.trip.name.es }).select('id').single()) as { id: string }
   return row.id
 }
 

@@ -14,6 +14,7 @@ import { normalizeCode } from '../lib/format'
 import type { InvitePreview, PersonalData, StudentSummary } from '../lib/types'
 import { EXPERIENCE, experienceLabel } from '../lib/types'
 import { guessCountry, joinPhone, PhoneInput, phoneError } from '../components/PhoneInput'
+import { SCHOOL, storageKey } from '../school'
 
 function Shell({ children, subtitle }: { children: ReactNode; subtitle: string }) {
   return (
@@ -23,9 +24,9 @@ function Shell({ children, subtitle }: { children: ReactNode; subtitle: string }
         <div className="flex flex-col items-center pb-6 pt-6 text-center">
           <div className="pop relative">
             <div className="absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(109,75,233,0.55),rgba(230,78,134,0.15)_55%,transparent_70%)] blur-xl" aria-hidden="true" />
-            <img src="/logo-truevento.svg" alt="TRUEVENTO kiteschool" className="relative h-36 w-36 rounded-full ring-1 ring-white/10 sm:h-40 sm:w-40" />
+            <img src="/logo.svg" alt={SCHOOL.fullName} className="relative h-36 w-36 rounded-full ring-1 ring-white/10 sm:h-40 sm:w-40" />
           </div>
-          <h1 className="sr-only">TRUEVENTO</h1>
+          <h1 className="sr-only">{SCHOOL.name}</h1>
           <p className="mt-4 text-lg text-brand-100">{subtitle}</p>
         </div>
         <div className="page-enter rounded-3xl bg-surface p-5 text-ink shadow-2xl sm:p-6">{children}</div>
@@ -330,7 +331,7 @@ export function ClaimCode() {
 }
 
 /** Marks a sign-in made now (not a session kept from before): then the phone check blocks. */
-const FRESH_KEY = 'truevento-fresh-login'
+const FRESH_KEY = storageKey('fresh-login')
 const isFreshLogin = () => { try { return sessionStorage.getItem(FRESH_KEY) === '1' } catch { return false } }
 const clearFreshLogin = () => { try { sessionStorage.removeItem(FRESH_KEY) } catch { /* nothing */ } }
 

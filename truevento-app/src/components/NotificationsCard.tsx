@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { disablePush, enablePush, getPushState, resyncPush, testNotification, type PushState } from '../lib/push'
 import { friendlyError } from '../lib/errors'
 import { Icon, useToast } from './ui'
+import { SCHOOL } from '../school'
 
 /** Turns notifications for new requests on or off on this device. */
 export function NotificationsCard({ compact = false }: { compact?: boolean }) {
@@ -48,7 +49,7 @@ export function NotificationsCard({ compact = false }: { compact?: boolean }) {
           <h2 id="notif-title" className="text-lg font-semibold text-heading">Notificaciones</h2>
           {state === 'on' && <p className="mt-1 text-sm text-ink-soft">Activadas en este dispositivo: te avisamos de cada solicitud nueva y de las cancelaciones.</p>}
           {state === 'off' && <p className="mt-1 text-sm text-ink-soft">Recibí un aviso en este dispositivo cada vez que un alumno pida una clase, aunque la app esté cerrada.</p>}
-          {state === 'denied' && <p className="mt-1 text-sm text-ink-soft">Las notificaciones están bloqueadas para esta app. Activalas en los ajustes del navegador o del celular (Notificaciones → TRUEVENTO) y volvé a abrir la app.</p>}
+          {state === 'denied' && <p className="mt-1 text-sm text-ink-soft">Las notificaciones están bloqueadas para esta app. Activalas en los ajustes del navegador o del celular (Notificaciones → {SCHOOL.name}) y volvé a abrir la app.</p>}
           {state === 'install-ios' && <p className="mt-1 text-sm text-ink-soft">En iPhone primero instalá la app: en <b>Safari</b> tocá <b>Compartir</b> → <b>Agregar a pantalla de inicio</b>, abrila desde el ícono y activá las notificaciones acá.</p>}
         </div>
       </div>
@@ -59,7 +60,7 @@ export function NotificationsCard({ compact = false }: { compact?: boolean }) {
       )}
       {state === 'on' && (
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" className="btn-ghost" disabled={busy} onClick={() => void testNotification('Prueba de TRUEVENTO', 'Así te van a llegar los avisos.')}>Probar</button>
+          <button type="button" className="btn-ghost" disabled={busy} onClick={() => void testNotification(`Prueba de ${SCHOOL.name}`, 'Así te van a llegar los avisos.')}>Probar</button>
           <button type="button" className="btn-ghost text-coral" disabled={busy} onClick={() => void turnOff()}>Desactivar</button>
         </div>
       )}

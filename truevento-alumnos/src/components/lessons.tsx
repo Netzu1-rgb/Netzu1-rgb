@@ -15,6 +15,7 @@ import { SchoolRulesModal } from './SchoolRules'
 import { PhoneInput, phoneError } from './PhoneInput'
 import type { StudentSummary } from '../lib/types'
 import type { Key } from '../i18n/messages'
+import { SCHOOL } from '../school'
 
 // ------------------------------------------------------------------ status
 
@@ -159,7 +160,7 @@ function useSubmit() {
 /** Three short steps: the day, the time, then a summary to send. */
 export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [step, setStep] = useState(1)
-  // what to book: a class, or a trip (Full day en la lagoa) with optional class hours
+  // what to book: a class, or the school's trip (school.json trip; hidden when disabled) with optional class hours
   const [kind, setKind] = useState<'class' | 'trip'>('class')
   const isTrip = kind === 'trip'
   const [slot, setSlot] = useState<Slot>({ date: addDays(today(), 1), time: '', hours: 1.5 })
@@ -255,7 +256,7 @@ export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: 
         <div key={step} className="page-enter space-y-5">
           {open && step === 1 && (
             <>
-              <fieldset>
+              {SCHOOL.trip.enabled && <fieldset>
                 <legend className="field-label">{t('ask.what')}</legend>
                 <div className="grid grid-cols-2 gap-2">
                   {(['class', 'trip'] as const).map((k) => (
@@ -267,7 +268,7 @@ export function RequestLessonModal({ open, onClose }: { open: boolean; onClose: 
                     </button>
                   ))}
                 </div>
-              </fieldset>
+              </fieldset>}
               <button type="button" onClick={() => setRulesOpen(true)}
                 className="flex w-full items-start gap-3 rounded-xl bg-sand px-4 py-3 text-left text-sm text-ink-soft">
                 <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-brand-deep" />

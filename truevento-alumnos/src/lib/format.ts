@@ -1,5 +1,6 @@
 // Dates are the school's local calendar days (YYYY-MM-DD); times are HH:MM.
 import { locale, t } from '../i18n'
+import { schoolOffsetMin } from '../school'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -7,11 +8,10 @@ export function isoDate(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/** The school is in Ceará (UTC−3, no daylight saving): "today" is the school's day,
- *  also for someone opening the app from another time zone. */
-const SCHOOL_UTC_OFFSET_MIN = -180
+/** "Today" is the school's day (its time zone, schools/<slug>/school.json), also for someone
+ *  opening the app from another time zone. */
 function schoolClock(now = new Date()): Date {
-  return new Date(now.getTime() + SCHOOL_UTC_OFFSET_MIN * 60_000)
+  return new Date(now.getTime() + schoolOffsetMin(now) * 60_000)
 }
 
 export function today(): string {

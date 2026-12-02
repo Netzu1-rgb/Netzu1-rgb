@@ -8,6 +8,7 @@ import { Icon, Loading } from './ui'
 import * as api from '../lib/api'
 import { addDays, today } from '../lib/format'
 import { useLoad } from '../lib/hooks'
+import { SCHOOL } from '../school'
 
 interface Tab { to: string; label: Key; icon: string }
 
@@ -67,7 +68,7 @@ export default function Layout() {
         <div className="mb-6 flex items-center gap-3">
           <img src="/logo-mark.svg" alt="" className="h-12 w-12 rounded-full ring-1 ring-white/15" />
           <div>
-            <div className="font-display text-lg font-extrabold tracking-[0.08em]">TRUEVENTO</div>
+            <div className="font-display text-lg font-extrabold tracking-[0.08em]">{SCHOOL.name}</div>
             <div className="text-xs text-brand-200">{t(me.isStaff ? 'nav.forInstructors' : 'nav.forStudents')}</div>
           </div>
         </div>
@@ -98,7 +99,7 @@ export default function Layout() {
           <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
             <img src="/logo-mark.svg" alt="" className="h-10 w-10 rounded-full ring-1 ring-white/15" />
             <div className="min-w-0 flex-1 pl-1">
-              <div className="font-display font-extrabold leading-tight tracking-[0.06em]">TRUEVENTO</div>
+              <div className="font-display font-extrabold leading-tight tracking-[0.06em]">{SCHOOL.name}</div>
               <div className="truncate text-xs text-brand-200">{me.full_name}</div>
             </div>
             <LanguageMenu />

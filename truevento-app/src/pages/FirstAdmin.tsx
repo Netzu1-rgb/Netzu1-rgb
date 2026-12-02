@@ -5,6 +5,7 @@ import AuthShell from '../components/AuthShell'
 import { ErrorBox, Field, Spinner } from '../components/ui'
 import { supabase } from '../lib/supabase'
 import { friendlyError } from '../lib/errors'
+import { SCHOOL } from '../school'
 
 /** Shown only while the school has not been set up: creates the first administrator login. */
 export default function FirstAdmin() {
@@ -32,14 +33,14 @@ export default function FirstAdmin() {
     return (
       <AuthShell title="Revisá tu email" subtitle="Te enviamos un enlace para confirmar la cuenta.">
         <p className="text-sm text-ink-soft">
-          Confirmá tu email y después volvé a abrir TRUEVENTO para terminar la configuración inicial.
+          Confirmá tu email y después volvé a abrir {SCHOOL.name} para terminar la configuración inicial.
         </p>
       </AuthShell>
     )
   }
 
   return (
-    <AuthShell title="Bienvenido a TRUEVENTO"
+    <AuthShell title={`Bienvenido a ${SCHOOL.name}`}
       subtitle="Primer ingreso: creá la cuenta del administrador. Con ella vas a configurar la escuela y dar acceso a los instructores.">
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Field label="Email del administrador">

@@ -1,5 +1,7 @@
 # TRUEVENTO · Gestión de la escuela de kiteboarding
 
+> **Plantilla:** nombre, logos, WhatsApp, zona horaria, playa y trip salen de `schools/<escuela>/` (por defecto `truevento`). Para instalarla en otra escuela: [`NUEVA-ESCUELA.md`](../NUEVA-ESCUELA.md).
+
 Aplicación web progresiva (PWA) para registrar alumnos, clases, horas, ingresos y pagos a instructores de TRUEVENTO Kiteschool. Se instala en Android, iOS y computadoras, funciona desde el celular después de cada clase y permite cargar clases sin conexión.
 
 ## Arquitectura

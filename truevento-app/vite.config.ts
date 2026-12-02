@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
+import { loadSchool, schoolPlugin } from './schools/vite-school.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
@@ -61,6 +62,9 @@ function demoBackend(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const demo = mode === 'demo'
+  // the school this copy is built for: schools/<VITE_SCHOOL>/ (default truevento)
+  const appDir = fileURLToPath(new URL('.', import.meta.url))
+  const school = loadSchool(appDir)
   // make server-only variables (no VITE_ prefix) visible to the dev API
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''))
   return {
@@ -71,6 +75,7 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_DEMO': JSON.stringify(demo ? '1' : ''),
     },
     plugins: [
+      schoolPlugin(appDir, school),
       react(),
       tailwindcss(),
       demo ? demoBackend() : devApi(),
@@ -78,20 +83,20 @@ export default defineConfig(({ mode }) => {
         disable: demo,
         registerType: 'prompt',
         injectRegister: false,
-        includeAssets: ['icons/*.png', 'fonts/*.woff2', 'logo-truevento.png', 'logo-truevento.svg'],
+        includeAssets: ['icons/*.png', 'fonts/*.woff2', 'logo.png', 'logo.svg', 'logo-mark.svg'],
         manifest: {
           id: '/',
-          name: 'TRUEVENTO · Gestión de la escuela',
-          short_name: 'TRUEVENTO',
-          description: 'Registro de clases, alumnos, instructores y liquidaciones de TRUEVENTO Kiteschool.',
+          name: `${school.name} · Gestión de la escuela`,
+          short_name: school.name,
+          description: `Registro de clases, alumnos, instructores y liquidaciones de ${school.fullName}.`,
           lang: 'es',
           start_url: '/',
           scope: '/',
           display: 'standalone',
           display_override: ['standalone', 'minimal-ui'],
           orientation: 'portrait',
-          theme_color: '#07060f',
-          background_color: '#07060f',
+          theme_color: school.theme.background,
+          background_color: school.theme.background,
           categories: ['business', 'productivity', 'sports'],
           icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

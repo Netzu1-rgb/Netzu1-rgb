@@ -1,7 +1,7 @@
 # Builds the TRUEVENTO logo as a vector SVG (text converted to paths from the Outfit font).
 #
 # Usage (needs Python 3 and fontTools: pip install fonttools brotli):
-#   python3 scripts/logo/make_logo.py public/logo-truevento.svg
+#   python3 scripts/logo/make_logo.py schools/<slug>/brand/logo.svg
 #
 # Python because fontTools can set the weight of the Outfit variable font; the Node font
 # libraries cannot do it with this .woff2 file.

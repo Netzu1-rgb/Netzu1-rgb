@@ -1,4 +1,5 @@
 import { t } from '../i18n'
+import { SCHOOL, schoolOffsetMin, storageKey } from '../school'
 
 // Wind forecast for the school's spot.
 //
@@ -10,16 +11,16 @@ import { t } from '../i18n'
 // calibrate the forecast with the wind it measures on the beach (applyCalibration).
 // The last good forecast is kept on the device and shown, with its time, when no source answers.
 
+/** The school's beach (schools/<slug>/school.json). */
 export const SPOT = {
-  name: 'Ilha do Guajirú',
-  // TRUEVENTO kiteschool, from the map on truevento.com
-  lat: Number(import.meta.env.VITE_SPOT_LAT ?? -2.881324),
-  lon: Number(import.meta.env.VITE_SPOT_LON ?? -39.911855),
+  name: SCHOOL.spot.name,
+  lat: Number(import.meta.env.VITE_SPOT_LAT ?? SCHOOL.spot.lat),
+  lon: Number(import.meta.env.VITE_SPOT_LON ?? SCHOOL.spot.lon),
 }
 
-/** Ceará is UTC−3 all year (no daylight saving since 2019). */
-export const SCHOOL_TZ = 'America/Fortaleza'
-const SCHOOL_OFFSET_H = -3
+/** The school's time zone (Truevento: America/Fortaleza, UTC−3 all year). */
+export const SCHOOL_TZ = SCHOOL.timezone
+const shift = (at: Date) => new Date(at.getTime() + schoolOffsetMin(at) * 60_000)
 
 /** Hours shown for each day: the hours with daylight on the beach. */
 export const FIRST_HOUR = 6
@@ -81,19 +82,19 @@ export const MS_TO_KN = 3600 / 1852
 
 /** Today's date in Ceará, whatever the phone's time zone is. */
 export function schoolToday(now: Date = new Date()): string {
-  const d = new Date(now.getTime() + SCHOOL_OFFSET_H * 3600_000)
+  const d = shift(now)
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
 }
 
 /** The current hour in Ceará as YYYY-MM-DDTHH:00. */
 export function schoolHour(now: Date = new Date()): string {
-  const d = new Date(now.getTime() + SCHOOL_OFFSET_H * 3600_000)
+  const d = shift(now)
   return `${schoolToday(now)}T${pad(d.getUTCHours())}:00`
 }
 
 /** A UTC timestamp (e.g. 2026-11-25T13:00:00Z) as Ceará local time YYYY-MM-DDTHH:MM. */
 export function utcToSchool(iso: string): string {
-  const d = new Date(new Date(iso).getTime() + SCHOOL_OFFSET_H * 3600_000)
+  const d = shift(new Date(iso))
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`
 }
 
@@ -352,7 +353,7 @@ export function parseMetNorway(json: MetNorwayResponse): WindHour[] {
 
 // ------------------------------------------------------------------ fetching
 
-const CACHE_KEY = 'truevento-wind-v3' // v3: consensus of models
+const CACHE_KEY = storageKey('wind-v3') // v3: consensus of models
 const MAX_AGE = 60 * 60 * 1000 // ask again after an hour
 const STALE_LIMIT = 24 * 60 * 60 * 1000 // show an old forecast for up to a day
 

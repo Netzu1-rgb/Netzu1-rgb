@@ -4,8 +4,9 @@ import { PASSWORD_ERROR, PASSWORD_VERSION, passwordOk } from '../lib/password'
 import { supabase } from '../lib/supabase'
 import PasswordRules from './PasswordRules'
 import { ErrorBox, Field, Spinner, useToast } from './ui'
+import { storageKey } from '../school'
 
-const SNOOZE_KEY = 'truevento-pw-snooze'
+const SNOOZE_KEY = storageKey('pw-snooze')
 
 const snoozed = () => {
   try { return Date.now() - Number(localStorage.getItem(SNOOZE_KEY) ?? 0) < 24 * 3600e3 } catch { return false }

@@ -1,0 +1,30 @@
+{
+  "slug": "truevento",
+  "name": "TRUEVENTO",
+  "fullName": "TRUEVENTO Kiteschool",
+  "tagline": "KITESCHOOL",
+  "appName": "Truevento",
+  "storagePrefix": "truevento",
+  "urls": {
+    "web": "https://www.truevento.com",
+    "students": "https://app.truevento.com",
+    "management": "https://truevento-app.vercel.app"
+  },
+  "usernameDomain": "truevento.com",
+  "whatsapp": "+54 9 221 545-1174",
+  "email": "Truevento7@gmail.com",
+  "timezone": "America/Fortaleza",
+  "region": { "es": "Ceará", "pt": "Ceará", "en": "Ceará" },
+  "address": "Ilha do Guajirú, Itarema, Ceará",
+  "spot": { "name": "Ilha do Guajirú", "lat": -2.881324, "lon": -39.911855 },
+  "trip": {
+    "enabled": true,
+    "name": { "es": "Full day en la lagoa", "pt": "Full day na lagoa", "en": "Full day at the lagoon" },
+    "description": {
+      "es": "Camioneta 4×4, almuerzo y navegada en agua plana",
+      "pt": "Caminhonete 4×4, almoço e velejada em água lisa",
+      "en": "4×4 truck, lunch and flat-water riding"
+    }
+  },
+  "theme": { "background": "#07060f" }
+}

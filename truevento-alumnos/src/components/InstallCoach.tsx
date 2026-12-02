@@ -3,12 +3,13 @@ import { detectBrowser, isStandalone, useInstall, type Browser } from '../lib/pw
 import { t } from '../i18n'
 import type { Key } from '../i18n/messages'
 import { Icon } from './ui'
+import { storageKey } from '../school'
 
 /** Asks the coach to open (e.g. the "Install the app" button on the sign-in screen). */
 export const OPEN_COACH = 'tv-install-coach'
 export const openInstallCoach = () => window.dispatchEvent(new Event(OPEN_COACH))
 
-const DISMISS_KEY = 'truevento-coach-dismissed'
+const DISMISS_KEY = storageKey('coach-dismissed')
 const DISMISS_DAYS = 7
 
 /**

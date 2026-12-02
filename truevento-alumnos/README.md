@@ -1,5 +1,7 @@
 # TRUEVENTO · App de alumnos e instructores
 
+> **Plantilla:** nombre, logos, WhatsApp, zona horaria, playa y trip salen de `schools/<escuela>/` (por defecto `truevento`). Para instalarla en otra escuela: [`NUEVA-ESCUELA.md`](../NUEVA-ESCUELA.md).
+
 Aplicación web progresiva (PWA), en **español, portugués e inglés**, donde los alumnos de TRUEVENTO Kiteschool ven sus clases, piden horarios, siguen su progreso y el pronóstico del viento, y los instructores manejan su agenda y marcan lo que aprendió cada alumno.
 
 Es una app aparte de la de gestión (`../truevento-app`), pero usa **la misma base de datos Supabase**: una clase que el instructor marca como dada queda registrada sola en la gestión, con el precio del alumno y el pago del instructor.

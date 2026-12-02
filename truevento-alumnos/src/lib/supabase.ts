@@ -4,6 +4,7 @@
 // so nobody has to sign in again.
 import { AuthClient } from '@supabase/auth-js'
 import { PostgrestClient } from '@supabase/postgrest-js'
+import { storageKey } from '../school'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -17,7 +18,7 @@ const apiKey = key ?? 'missing'
 const auth = new AuthClient({
   url: `${base}/auth/v1`,
   headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` },
-  storageKey: 'truevento-alumnos-auth',
+  storageKey: storageKey('alumnos-auth'),
   persistSession: true,
   autoRefreshToken: true,
   detectSessionInUrl: false,

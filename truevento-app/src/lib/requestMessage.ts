@@ -1,4 +1,5 @@
 import { langFromPhone } from './whatsapp'
+import { SCHOOL } from '../school'
 
 type Lang = 'es' | 'pt' | 'en'
 
@@ -30,18 +31,18 @@ export function requestMessage(o: {
   const dur = hoursText(o.hours, lang)
   const both = Boolean(o.time && o.price)
   if (lang === 'pt') {
-    return `Olá, ${first}! Aqui é a Truevento Kiteschool. Recebemos seu pedido de aula para ${day} (${dur}).` +
+    return `Olá, ${first}! Aqui é a ${SCHOOL.fullName}. Recebemos seu pedido de aula para ${day} (${dur}).` +
       (o.time ? ` Propomos o horário das ${o.time}.` : ' Qual horário fica melhor para você?') +
       (o.price ? ` O valor é ${o.price} por hora.` : ' Também combinamos o valor por hora.') +
       (both ? ' Está de acordo? Assim que confirmar, reservamos sua aula.' : '')
   }
   if (lang === 'en') {
-    return `Hello ${first}! This is Truevento Kiteschool. We received your lesson request for ${day} (${dur}).` +
+    return `Hello ${first}! This is ${SCHOOL.fullName}. We received your lesson request for ${day} (${dur}).` +
       (o.time ? ` We suggest ${o.time}.` : ' What time suits you best?') +
       (o.price ? ` The price is ${o.price} per hour.` : ' We will also agree on the price per hour.') +
       (both ? ' Does that work for you? Once you confirm, we will book your lesson.' : '')
   }
-  return `¡Hola, ${first}! Te escribimos de Truevento Kiteschool. Recibimos tu pedido de clase para el ${day} (${dur}).` +
+  return `¡Hola, ${first}! Te escribimos de ${SCHOOL.fullName}. Recibimos tu pedido de clase para el ${day} (${dur}).` +
     (o.time ? ` Te proponemos el horario de las ${o.time}.` : ' ¿En qué horario te quedaría mejor?') +
     (o.price ? ` El precio es de ${o.price} por hora.` : ' También acordamos el precio por hora.') +
     (both ? ' ¿Estás de acuerdo? Una vez que nos confirmes, reservamos tu clase.' : '')
@@ -76,10 +77,10 @@ export function rescheduleMessage(o: {
   const day = `${DAYS[lang][new Date(y, m - 1, d).getDay()]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`
   const why = o.reason === 'other' ? null : WHY[o.reason][lang]
   if (lang === 'pt') {
-    return `Olá, ${first}! Aqui é a Truevento Kiteschool. ${why ? `${why}, mudamos` : 'Precisamos mudar'} sua aula para ${day} às ${o.time}. Fica bom para você?`
+    return `Olá, ${first}! Aqui é a ${SCHOOL.fullName}. ${why ? `${why}, mudamos` : 'Precisamos mudar'} sua aula para ${day} às ${o.time}. Fica bom para você?`
   }
   if (lang === 'en') {
-    return `Hello ${first}! This is Truevento Kiteschool. ${why ? `${why}, we moved` : 'We had to move'} your lesson to ${day} at ${o.time}. Does that work for you?`
+    return `Hello ${first}! This is ${SCHOOL.fullName}. ${why ? `${why}, we moved` : 'We had to move'} your lesson to ${day} at ${o.time}. Does that work for you?`
   }
-  return `¡Hola, ${first}! Te escribimos de Truevento Kiteschool. ${why ? `${why}, pasamos` : 'Tuvimos que pasar'} tu clase al ${day} a las ${o.time}. ¿Te queda bien?`
+  return `¡Hola, ${first}! Te escribimos de ${SCHOOL.fullName}. ${why ? `${why}, pasamos` : 'Tuvimos que pasar'} tu clase al ${day} a las ${o.time}. ¿Te queda bien?`
 }

@@ -11,6 +11,7 @@ import { classAmounts, formatHours, formatMoney, fromCents, sumAmounts, sumHours
 import { friendlyError } from '../lib/errors'
 import { downloadCsv, toCsv } from '../lib/csv'
 import type { ClassRow } from '../lib/types'
+import { SCHOOL } from '../school'
 
 function normalize(s: string) {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -91,7 +92,7 @@ export default function History() {
       { header: 'Estado pago instructor', value: (r: ClassRow) => (r.instructor_kind === 'owner' ? 'Dueño' : r.settlement_id ? 'Pagado' : 'Pendiente') },
       { header: 'Observaciones', value: (r: ClassRow) => r.notes },
     ]
-    downloadCsv(`truevento-clases-${period.from}-a-${period.to}.csv`, toCsv(rows, cols))
+    downloadCsv(`${SCHOOL.storagePrefix}-clases-${period.from}-a-${period.to}.csv`, toCsv(rows, cols))
   }
 
   return (

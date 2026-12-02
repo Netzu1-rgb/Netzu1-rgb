@@ -20,6 +20,12 @@
 }
 
 /* TRUEVENTO logo palette: blue #5278ec -> violet #6d4be9 -> purple #9d41d9 -> pink #e64e86, on night black */
+/* the two brand gradients: a school changes them in schools/<slug>/brand/theme.css */
+:root {
+  --gradient-button: linear-gradient(100deg, #4f5fe6, #6d4be9 55%, #8a3fdc);
+  --gradient-logo: linear-gradient(90deg, #5278ec, #6d4be9 40%, #9d41d9 70%, #e64e86);
+}
+
 @theme {
   --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -136,7 +142,7 @@
 /* main action: the logo's blue-to-violet */
 @utility btn-primary {
   @apply btn text-white shadow-[0_8px_20px_-8px_rgba(109,75,233,0.7)] hover:brightness-110;
-  background-image: linear-gradient(100deg, #4f5fe6, #6d4be9 55%, #8a3fdc);
+  background-image: var(--gradient-button);
 }
 @utility btn-dark {
   @apply btn bg-selected text-white hover:brightness-110;
@@ -163,7 +169,7 @@
 }
 /* the full logo gradient, for thin accents */
 @utility brand-gradient {
-  background: linear-gradient(90deg, #5278ec, #6d4be9 40%, #9d41d9 70%, #e64e86);
+  background: var(--gradient-logo);
 }
 
 .safe-bottom {

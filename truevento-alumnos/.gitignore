@@ -9,3 +9,7 @@ supabase/.branches
 supabase/.temp
 *.log
 dist-demo
+
+# screenshots written by the tests
+tests/security/*.png
+tests/e2e/*.png

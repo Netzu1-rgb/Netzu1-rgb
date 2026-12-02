@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { DB_MESSAGES, en, es, pt, SKILLS, type Key } from './messages'
+import { SCHOOL, schoolUtcLabel, storageKey } from '../school'
 
 export type Lang = 'es' | 'pt' | 'en'
 export const LANGS: { value: Lang; label: string }[] = [
@@ -9,7 +10,7 @@ export const LANGS: { value: Lang; label: string }[] = [
 ]
 const DICTS = { es, pt, en }
 const LOCALES: Record<Lang, string> = { es: 'es-AR', pt: 'pt-BR', en: 'en-GB' }
-const KEY = 'truevento-lang'
+const KEY = storageKey('lang')
 
 /** Saved choice, else the phone's language (Portuguese or English), else Spanish. */
 function initialLang(): Lang {
@@ -35,10 +36,19 @@ export function setLanguage(l: Lang) {
 /** Locale for dates and numbers in the current language. */
 export const locale = () => LOCALES[current]
 
-/** Text in the current language; {name} placeholders are filled from vars. */
+/** The school's own words, filled in every text: {school}, {schoolFull}, {app}, {trip}, {tripText}, {region}, {email}, {utc}. */
+function schoolVars(): Record<string, string> {
+  return {
+    school: SCHOOL.name, schoolFull: SCHOOL.fullName, app: SCHOOL.appName, email: SCHOOL.email,
+    trip: SCHOOL.trip.name[current], tripText: SCHOOL.trip.description[current], region: SCHOOL.region[current], utc: schoolUtcLabel(),
+  }
+}
+
+/** Text in the current language; {name} placeholders are filled from vars (and the school's words). */
 export function t(key: Key, vars?: Record<string, string | number>): string {
   let s = DICTS[current][key] ?? es[key]
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v))
+  if (s.includes('{')) for (const [k, v] of Object.entries(schoolVars())) s = s.split(`{${k}}`).join(v)
   return s
 }
 

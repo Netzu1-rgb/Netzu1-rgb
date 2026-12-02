@@ -19,8 +19,8 @@ const assets = {
   '/fonts/outfit-latin-ext.woff2': 'font/woff2',
   '/icons/icon-192.png': 'image/png',
   '/icons/favicon-64.png': 'image/png',
-  '/logo-truevento.png': 'image/png',
-  '/logo-truevento.svg': 'image/svg+xml',
+  '/logo.png': 'image/png',
+  '/logo.svg': 'image/svg+xml',
   '/logo-mark.svg': 'image/svg+xml',
 }
 const inlineAssets = (text) => {

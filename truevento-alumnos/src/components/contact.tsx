@@ -4,6 +4,7 @@ import { formatHours, longDay } from '../lib/format'
 import { t } from '../i18n'
 import type { Key } from '../i18n/messages'
 import { Icon } from './ui'
+import { SCHOOL } from '../school'
 
 /** WhatsApp to the school with a message about this class, in the student's language. */
 export function schoolMessageLink(o: { me: string; date: string; hours: number; lang?: string; trip?: boolean }): string | null {
@@ -31,9 +32,9 @@ export function AgreePriceButton({ me, date, hours, lang, label = 'wa.agree', cl
 
 // what the school writes to a student, in the student's language
 const TO_STUDENT = {
-  es: 'Hola {name}, te escribimos de TRUEVENTO Kiteschool por tu clase del {day}.',
-  pt: 'Olá {name}, aqui é da TRUEVENTO Kiteschool, sobre a sua aula do dia {day}.',
-  en: 'Hi {name}, this is TRUEVENTO Kiteschool about your lesson on {day}.',
+  es: `Hola {name}, te escribimos de ${SCHOOL.fullName} por tu clase del {day}.`,
+  pt: `Olá {name}, aqui é da ${SCHOOL.fullName}, sobre a sua aula do dia {day}.`,
+  en: `Hi {name}, this is ${SCHOOL.fullName} about your lesson on {day}.`,
 }
 
 /** For the school: WhatsApp to the number the student saved in their profile. */

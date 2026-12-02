@@ -5,6 +5,7 @@ import { fetchProfile, fetchSettings, fetchSetupStatus } from '../lib/api'
 import { cacheGet, cachePut, clearLocalData, onOutboxChange, syncOutbox, type SyncResult } from '../lib/offline'
 import { isNetworkError } from '../lib/errors'
 import type { Profile, SchoolSettings } from '../lib/types'
+import { SCHOOL } from '../school'
 
 interface AuthState {
   loading: boolean
@@ -31,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [settings, setSettings] = useState<SchoolSettings | null>(null)
   const [setupCompleted, setSetupCompleted] = useState<boolean | null>(null)
-  const [schoolName, setSchoolName] = useState('TRUEVENTO')
+  const [schoolName, setSchoolName] = useState(SCHOOL.name)
   const [pendingSync, setPendingSync] = useState(0)
   const [lastSync, setLastSync] = useState<SyncResult | null>(null)
 

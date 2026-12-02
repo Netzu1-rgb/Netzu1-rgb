@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import { storageKey } from '../school'
 
 // Light (the default) / dark / automatic (follows the phone). A per-device preference,
 // so it lives in localStorage; index.html applies it before the first paint.
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
-const KEY = 'truevento-theme'
+const KEY = storageKey('theme')
 const media = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 export function getThemeChoice(): ThemeChoice {

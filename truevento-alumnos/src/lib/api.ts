@@ -2,11 +2,12 @@
 import { supabase } from './supabase'
 import { loginToEmail, normalizeUsername, USERNAME_PATTERN } from './username'
 import { PASSWORD_VERSION, passwordOk } from './password'
+import { SCHOOL, storageKey } from '../school'
 import type {
   Announcement, BusySlot, InvitePreview, Lesson, LessonNote, Me, PersonalData, Person, Skill, SkillStatus, StudentSkill, StudentSummary,
 } from './types'
 
-const DOMAIN = (import.meta.env.VITE_USERNAME_DOMAIN as string | undefined) ?? 'truevento.com'
+const DOMAIN = (import.meta.env.VITE_USERNAME_DOMAIN as string | undefined) ?? SCHOOL.usernameDomain
 
 function check<T>(res: { data: T; error: unknown } | { data: unknown; error: unknown }): T {
   if (res.error) throw res.error
@@ -30,7 +31,7 @@ export async function signIn(login: string, password: string) {
   // the password typed already follows the rules: no need to ask for a new one
   if (passwordOk(password)) void supabase.auth.updateUser({ data: { pw_v: PASSWORD_VERSION } }).catch(() => {})
   // a sign-in made now: required steps (like confirming the WhatsApp number) come first
-  try { sessionStorage.setItem('truevento-fresh-login', '1') } catch { /* not kept */ }
+  try { sessionStorage.setItem(storageKey('fresh-login'), '1') } catch { /* not kept */ }
 }
 
 export async function signOut() {

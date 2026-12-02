@@ -6,8 +6,9 @@ import { PASSWORD_VERSION, passwordOk } from '../lib/password'
 import { supabase } from '../lib/supabase'
 import PasswordField from './PasswordField'
 import { ErrorBox, Icon, Spinner, useToast } from './ui'
+import { storageKey } from '../school'
 
-const SNOOZE_KEY = 'truevento-pw-snooze'
+const SNOOZE_KEY = storageKey('pw-snooze')
 const SNOOZE_HOURS = 24
 
 const snoozed = () => {

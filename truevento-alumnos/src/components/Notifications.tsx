@@ -3,8 +3,9 @@ import { disablePush, enablePush, getPushState, resyncPush, testNotification, ty
 import { friendlyError } from '../lib/errors'
 import { t, useLang } from '../i18n'
 import { Icon, useToast } from './ui'
+import { storageKey } from '../school'
 
-const LATER = 'truevento-notif-later'
+const LATER = storageKey('notif-later')
 
 function usePush() {
   const { lang } = useLang()

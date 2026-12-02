@@ -67,7 +67,9 @@ export async function POST(request: Request): Promise<Response> {
   const { data: linked } = await db.from('profiles').select('id').eq('instructor_id', instructorId).limit(1)
   if (linked?.length) return json(409, { error: 'Este instructor ya tiene acceso.' })
 
-  const domain = process.env.USERNAME_DOMAIN ?? process.env.VITE_USERNAME_DOMAIN ?? 'truevento.com'
+  // another school sets USERNAME_DOMAIN in Vercel (its school.json usernameDomain); truevento.com only for Truevento
+  const domain = process.env.USERNAME_DOMAIN ?? process.env.VITE_USERNAME_DOMAIN ?? ((process.env.VITE_SCHOOL ?? 'truevento') === 'truevento' ? 'truevento.com' : '')
+  if (!domain) return json(500, { error: 'Falta USERNAME_DOMAIN en el servidor.' })
   const { data: created, error } = await db.auth.admin.createUser({
     email: `${username}@${domain}`,
     password,

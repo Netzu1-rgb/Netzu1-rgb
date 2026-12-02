@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase'
 import { DemoReset } from '../components/Layout'
 import { useTheme, type ThemeChoice } from '../lib/theme'
 import { NotificationsCard } from '../components/NotificationsCard'
+import { SCHOOL } from '../school'
 
 export default function Settings() {
   const { isAdmin, profile, session, signOut, pendingSync } = useAuth()
@@ -55,7 +56,7 @@ export default function Settings() {
           </>
         )}
       </section>
-      <p className="text-center text-xs text-ink-mute">TRUEVENTO · versión {__APP_VERSION__}</p>
+      <p className="text-center text-xs text-ink-mute">{SCHOOL.name} · versión {__APP_VERSION__}</p>
     </div>
   )
 }
@@ -197,9 +198,9 @@ function InstallCard() {
       <h2 className="text-lg font-semibold text-heading">Instalar la app</h2>
       {install.canPrompt ? (
         <>
-          <p className="mt-1 text-sm text-ink-mute">Instalá TRUEVENTO para abrirla como una app, con ícono propio y pantalla completa.</p>
+          <p className="mt-1 text-sm text-ink-mute">Instalá {SCHOOL.name} para abrirla como una app, con ícono propio y pantalla completa.</p>
           <button type="button" className="btn-primary mt-3 w-full" onClick={() => void install.prompt()}>
-            <Icon name="install" /> Instalar TRUEVENTO
+            <Icon name="install" /> Instalar {SCHOOL.name}
           </button>
         </>
       ) : install.ios ? (

@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { supabase } from './supabase'
 import { isNetworkError } from './errors'
 import type { NewClassInput, NewInstructorInput, NewStudentInput } from './types'
+import { SCHOOL } from '../school'
 
 // IndexedDB is only an offline helper: a read cache of data already loaded and an
 // outbox of writes made without connection. Postgres stays the source of truth.
@@ -26,7 +27,7 @@ interface TrueventoDB extends DBSchema {
 let dbPromise: Promise<IDBPDatabase<TrueventoDB>> | null = null
 
 function db() {
-  dbPromise ??= openDB<TrueventoDB>('truevento', 1, {
+  dbPromise ??= openDB<TrueventoDB>(SCHOOL.storagePrefix, 1, {
     upgrade(d) {
       d.createObjectStore('cache', { keyPath: 'key' })
       const out = d.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true })

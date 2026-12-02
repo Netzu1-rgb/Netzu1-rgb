@@ -5,11 +5,12 @@ import { setupSchool } from '../lib/api'
 import { friendlyError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
 import { CURRENCIES } from '../lib/currencies'
+import { SCHOOL } from '../school'
 
 /** First-run configuration: school name, the two owners and the currency. Runs once. */
 export default function Setup() {
   const { refresh, signOut } = useAuth()
-  const [schoolName, setSchoolName] = useState('TRUEVENTO')
+  const [schoolName, setSchoolName] = useState(SCHOOL.name)
   const [owner1, setOwner1] = useState('Victoria Linde')
   const [owner2, setOwner2] = useState('Sebastián Comasco')
   const [currency, setCurrency] = useState('BRL')

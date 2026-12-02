@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { createInvite } from '../lib/api'
 import { friendlyError } from '../lib/errors'
 import { Icon, Modal, Spinner, useToast } from './ui'
+import { SCHOOL } from '../school'
 
-export const STUDENTS_APP_URL = ((import.meta.env.VITE_STUDENTS_APP_URL as string | undefined) ?? 'https://app.truevento.com').replace(/\/$/, '')
+export const STUDENTS_APP_URL = ((import.meta.env.VITE_STUDENTS_APP_URL as string | undefined) ?? SCHOOL.urls.students).replace(/\/$/, '')
 
 /** Invites a student or instructor to the students app: makes a code and sends it by WhatsApp. */
 export default function InviteButton({ kind, targetId, name, phone, className = 'btn-ghost' }: {
@@ -32,8 +33,8 @@ export default function InviteButton({ kind, targetId, name, phone, className = 
   const first = name.trim().split(/\s+/)[0]
   const link = code ? `${STUDENTS_APP_URL}/?codigo=${code}` : ''
   const text = kind === 'student'
-    ? `¡Hola ${first}! Te invitamos a la app de TRUEVENTO: vas a ver tus clases, pedir horarios, seguir tu progreso y el pronóstico del viento.\n\n1. Entrá acá: ${link}\n2. Tu código: ${code}\n3. Elegí un usuario y una contraseña.\n\n¡Nos vemos en el agua! 🪁`
-    : `¡Hola ${first}! Esta es la app de TRUEVENTO para instructores: agenda, pedidos de clases y progreso de los alumnos.\n\n1. Entrá acá: ${link}\n2. Tu código: ${code}\n3. Elegí un usuario y una contraseña.`
+    ? `¡Hola ${first}! Te invitamos a la app de ${SCHOOL.name}: vas a ver tus clases, pedir horarios, seguir tu progreso y el pronóstico del viento.\n\n1. Entrá acá: ${link}\n2. Tu código: ${code}\n3. Elegí un usuario y una contraseña.\n\n¡Nos vemos en el agua! 🪁`
+    : `¡Hola ${first}! Esta es la app de ${SCHOOL.name} para instructores: agenda, pedidos de clases y progreso de los alumnos.\n\n1. Entrá acá: ${link}\n2. Tu código: ${code}\n3. Elegí un usuario y una contraseña.`
   const digits = (phone ?? '').replace(/\D/g, '')
   const wa = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
 

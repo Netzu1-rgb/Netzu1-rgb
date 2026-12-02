@@ -9,6 +9,7 @@ import { formatMoney } from '../lib/money'
 import { EXPENSE_KIND, TRIP_STATUS, tripMoney } from '../lib/trips'
 import { useData } from '../lib/useData'
 import type { TripExpenseKind } from '../lib/types'
+import { SCHOOL } from '../school'
 
 /** Trips: the days out (e.g. Full day en la lagoa) and what each driver or place was paid. */
 export default function Trips() {
@@ -64,7 +65,7 @@ export default function Trips() {
 function NewTrip({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const [date, setDate] = useState(today())
-  const [title, setTitle] = useState('Full day en la lagoa')
+  const [title, setTitle] = useState(SCHOOL.trip.name.es)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   async function submit(e: FormEvent) {
