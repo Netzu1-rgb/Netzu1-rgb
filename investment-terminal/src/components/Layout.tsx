@@ -1,0 +1,92 @@
+import { useState } from 'react'
+import { NavLink, Outlet } from 'react-router'
+import { api } from '../lib/api'
+import { rate as fmtRate, when } from '../lib/format'
+import { FX_CHOICES, useSettings } from '../lib/settings'
+
+const NAV = [
+  { to: '/', label: 'Resumen', icon: '◧' },
+  { to: '/cartera', label: 'Cartera', icon: '▤' },
+  { to: '/cripto', label: 'Cripto', icon: '◈' },
+  { to: '/dolar', label: 'Dólar', icon: '$' },
+]
+
+const FX_LABEL: Record<string, string> = { mep: 'MEP', ccl: 'CCL', oficial: 'Oficial' }
+
+export default function Layout({ onLogout }: { onLogout: () => void }) {
+  const { display, setDisplay, fxKind, setFxKind, rate, fx } = useSettings()
+  const [open, setOpen] = useState(false)
+
+  async function logout() {
+    await api('/api/logout', { method: 'POST' }).catch(() => undefined)
+    onLogout()
+  }
+
+  return (
+    <div className="flex min-h-dvh">
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 w-52 shrink-0 border-r border-line bg-panel transition-transform md:static md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}
+      >
+        <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+          <img src="/icon.svg" alt="" className="h-7 w-7" />
+          <span className="text-sm font-semibold">Terminal</span>
+        </div>
+        <nav className="space-y-0.5 p-2">
+          {NAV.map((n) => (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.to === '/'}
+              onClick={() => setOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm ${isActive ? 'bg-sky-500/15 text-sky-200' : 'text-slate-300 hover:bg-panel-2'}`
+              }
+            >
+              <span className="w-4 text-center text-slate-400">{n.icon}</span>
+              {n.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="absolute bottom-0 w-full border-t border-line p-2">
+          <button onClick={logout} className="w-full rounded-md px-3 py-2 text-left text-sm text-slate-400 hover:bg-panel-2">
+            Salir
+          </button>
+        </div>
+      </aside>
+      {open && <div className="fixed inset-0 z-20 bg-black/50 md:hidden" onClick={() => setOpen(false)} />}
+
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-bg/95 px-4 py-2 backdrop-blur">
+          <button className="btn md:hidden" onClick={() => setOpen(true)} aria-label="Menú">
+            ☰
+          </button>
+          <div className="ml-auto flex items-center gap-2 text-xs">
+            <div className="flex overflow-hidden rounded-md border border-line" role="group" aria-label="Moneda">
+              {(['USD', 'ARS'] as const).map((c) => (
+                <button key={c} onClick={() => setDisplay(c)} className={`px-3 py-1.5 font-medium ${display === c ? 'bg-sky-600 text-white' : 'text-slate-300'}`}>
+                  {c}
+                </button>
+              ))}
+            </div>
+            <select value={fxKind} onChange={(e) => setFxKind(e.target.value as typeof fxKind)} aria-label="Dólar para convertir" className="!py-1 !text-xs">
+              {FX_CHOICES.map((k) => (
+                <option key={k} value={k}>
+                  Dólar {FX_LABEL[k]}
+                </option>
+              ))}
+            </select>
+            <span className="hidden font-mono text-slate-400 sm:inline" title={rate ? `Fuente: ${rate.source}` : undefined}>
+              {rate ? `$ ${fmtRate(rate.sell)} · ${when(rate.updatedAt)}` : fx.error ? 'sin cotización' : '…'}
+            </span>
+          </div>
+        </header>
+        <main className="mx-auto max-w-7xl space-y-4 p-4">
+          <Outlet />
+        </main>
+        <footer className="px-4 pb-6 text-center text-[11px] text-slate-500">
+          Información, no recomendación de inversión. Cada dato indica su fuente y su demora.
+        </footer>
+      </div>
+    </div>
+  )
+}

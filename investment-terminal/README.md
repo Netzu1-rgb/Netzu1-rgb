@@ -1,0 +1,55 @@
+# Terminal de inversiones
+
+App personal para seguir inversiones: cartera, cripto, dólar. Sin IA, sin base de datos: corre solo en Vercel.
+El plan completo y las fases están en [ARQUITECTURA.md](ARQUITECTURA.md).
+
+## Qué hay (fase 1)
+
+- **Entrada con contraseña.** Sin contraseña, las funciones del servidor responden 401 y no gastan los límites de las APIs.
+- **Cripto:** top 250 por capitalización, cambios 1 h / 24 h / 7 d / 30 d / 1 año, capitalización total y dominancia BTC/ETH (CoinGecko).
+- **Dólar:** MEP, CCL, oficial, blue, mayorista, cripto, tarjeta (DolarApi) y oficial del BCRA.
+- **USD / ARS:** todo se guarda en la moneda original; el botón cambia cómo se ve, con el dólar elegido (MEP por defecto), su valor y su hora a la vista.
+- **Cartera:** compras y ventas de cualquier activo, varias carteras y brokers, costo FIFO, resultado realizado y no realizado.
+  - Las operaciones en pesos se pasan a dólares con el MEP de ese día (ArgentinaDatos), que se completa solo y se puede corregir.
+  - Solo las cripto tienen precio por ahora. Acciones, CEDEARs, ETFs y FCI dicen "sin cotización" y **no suman** al valor, nunca se inventa un precio.
+  - Se guarda en este navegador. **Exportar archivo** hace una copia; **Importar archivo** la recupera en otro navegador o equipo.
+- Cada número lleva fuente, fecha del dato y si es en vivo, con demora o de cierre.
+
+## Variables en Vercel
+
+| Variable | Obligatoria | Qué es |
+|---|---|---|
+| `APP_PASSWORD` | sí | La contraseña para entrar (12 caracteres o más). La elegís vos. |
+| `SESSION_SECRET` | sí | 32 caracteres o más, aleatorio (`openssl rand -base64 48`). Si se cambia, se cierran todas las sesiones. |
+| `COINGECKO_API_KEY` | no | Clave gratis "Demo" de CoinGecko. Sin ella funciona con el límite público, más bajo. |
+
+## Desarrollo
+
+```bash
+npm install
+APP_PASSWORD=una-clave-local-larga SESSION_SECRET=$(openssl rand -base64 48) npm run dev
+npm test          # cálculos de cartera, sesión, adaptadores (con respuestas reales guardadas)
+npm run e2e       # navegador real contra las fuentes reales: login, cripto, dólar, cartera, exportar/importar, celular
+npm run build
+```
+
+`api/` son las funciones de Vercel (`api/_lib` no se publica como endpoint). En `npm run dev` las sirve Vite.
+
+## Fuentes y límites
+
+| Fuente | Para qué | Límite | Cache |
+|---|---|---|---|
+| CoinGecko | cripto | Demo: 10.000/mes, ~30/min | 60 s (mercado), 120 s (global) |
+| DolarApi | dólares de mercado | sin publicar | 120 s |
+| BCRA (API oficial) | dólar oficial | sin publicar | 30 min |
+| ArgentinaDatos | MEP histórico por día | sin publicar | 6 h |
+
+Con la app abierta, cripto se refresca cada 90 s y el dólar cada 5 min, solo con la pestaña visible.
+
+## Seguridad
+
+- La cartera **no pasa por el servidor**: está en el navegador y en los archivos que exportes.
+- La cookie de sesión es `HttpOnly`, `Secure`, `SameSite=Strict`, firmada con HMAC-SHA256, y dura 14 días.
+- Un intento con contraseña incorrecta tarda 0,8 s, para frenar los intentos en masa (sin base no hay bloqueo por cantidad de intentos).
+- Las respuestas de mercado se cachean en la CDN. Quien conozca una URL ya cacheada puede ver ese dato público de mercado, pero no puede generar consultas nuevas a las fuentes.
+- CSP estricta, `noindex`, y sin dependencias de terceros en el navegador.

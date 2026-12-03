@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #0a0d13;
+  --color-panel: #11151d;
+  --color-panel-2: #161b25;
+  --color-line: #1f2633;
+  --color-up: #22c55e;
+  --color-down: #ef4444;
+  --color-accent: #38bdf8;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: #e2e8f0;
+  color-scheme: dark;
+}
+
+input,
+select,
+textarea {
+  background: var(--color-panel-2);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: #e2e8f0;
+  font-size: 14px;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
+}
+
+.btn {
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel-2);
+  color: #e2e8f0;
+}
+.btn:hover {
+  border-color: #334155;
+}
+.btn-primary {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: white;
+}
+.btn-primary:hover {
+  background: #0369a1;
+}
+.btn:disabled {
+  opacity: 0.5;
+}
+
+table.data {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+}
+table.data th {
+  text-align: right;
+  font-weight: 500;
+  color: #94a3b8;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--color-line);
+  white-space: nowrap;
+}
+table.data td {
+  text-align: right;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--color-line);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.data th:first-child,
+table.data td:first-child {
+  text-align: left;
+}
+table.data tbody tr:hover {
+  background: var(--color-panel-2);
+}

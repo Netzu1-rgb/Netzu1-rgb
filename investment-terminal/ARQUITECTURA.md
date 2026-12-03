@@ -1,6 +1,24 @@
-# Investment Intelligence Terminal — Plan técnico (fase 0, para aprobar)
+# Investment Intelligence Terminal — Plan técnico
 
-Estado: **propuesta**. No hay código todavía. Investigado el 3 de diciembre de 2026; los límites de las APIs gratuitas
+Estado: **aprobado el 3/12/2026 en su versión solo Vercel, sin base de datos** (ver §0). Fase 1 hecha.
+
+## 0. Cambio aprobado: solo Vercel, sin base de datos
+
+Lo que estaba pensado para Supabase se reemplaza así:
+
+| Antes (Supabase) | Ahora (solo Vercel) |
+|---|---|
+| Cartera en Postgres con login | Cartera en el navegador (`localStorage`) + **exportar/importar archivo JSON** |
+| Ingesta programada (pg_cron) y tablas de precios | Las funciones de Vercel consultan la fuente al pedirla; cache en memoria + CDN (`s-maxage`) |
+| Login de Supabase | Una contraseña (`APP_PASSWORD`) y cookie firmada (`SESSION_SECRET`) |
+| Alertas con la app cerrada | **No hay**: sin base y con un cron por día en Vercel Hobby, solo con la app abierta (fase 8) |
+| Historial propio (sentimiento, precios guardados) | **No hay**: solo lo que la fuente devuelve en el momento |
+| Heatmap EE.UU. con cotizaciones propias | Heatmap con los precios de los CEDEARs (una sola consulta), convertidos con el CCL implícito: **con demora** |
+
+Riesgo aceptado: la cartera vive en un navegador. Si se borran los datos del sitio y no hay archivo exportado, se pierde.
+La app muestra la fecha de la última copia y avisa si pasó más de una semana.
+
+Las secciones de abajo que hablan de Supabase quedan como referencia por si más adelante se suma una base. Investigado el 3 de diciembre de 2026; los límites de las APIs gratuitas
 cambian seguido, por eso la fase 1 los vuelve a comprobar con claves reales antes de construir encima.
 
 ## 1. Decisiones de base
