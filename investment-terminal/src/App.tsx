@@ -11,6 +11,7 @@ import Crypto from './pages/Crypto'
 import Dollar from './pages/Dollar'
 import Portfolio from './pages/Portfolio'
 import Plan from './pages/Plan'
+import Asset from './pages/Asset'
 import { Loading } from './components/ui'
 import { DialogProvider } from './components/Dialog'
 
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="dolar" element={<Dollar />} />
             <Route path="cartera" element={<Portfolio />} />
             <Route path="aportes" element={<Plan />} />
+            <Route path="activo/:key" element={<Asset />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

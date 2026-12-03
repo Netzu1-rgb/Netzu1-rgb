@@ -12,6 +12,8 @@ interface Snapshot {
   mep: { fecha: string; venta: number }[]
   quotes: { at: string | null; rows: Quote[] }
   funds: Fund[]
+  /** detail pages saved for the preloaded portfolio's assets */
+  assets?: Record<string, { history: unknown; profile: unknown }>
 }
 const snap = data as unknown as Snapshot
 export const SNAPSHOT_AT = snap.takenAt
@@ -48,6 +50,13 @@ export async function snapshotApi(path: string): Promise<unknown> {
         data,
         meta: { source: 'data912 (no oficial)', sourceUrl: 'https://data912.com/', fetchedAt: snap.takenAt, dataAt: snap.quotes.at, freshness: 'delayed' },
       }
+    }
+    case '/api/asset/history':
+    case '/api/asset/profile': {
+      const a = snap.assets?.[url.searchParams.get('key') ?? '']
+      const v = a ? (url.pathname.endsWith('history') ? a.history : a.profile) : null
+      if (!v || (typeof v === 'object' && 'error' in v)) throw new Error('En la vista previa solo están los activos de tu cartera; la app publicada trae cualquiera.')
+      return v
     }
     case '/api/fx': {
       const day = url.searchParams.get('mep')

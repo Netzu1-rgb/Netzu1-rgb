@@ -125,6 +125,16 @@ try {
   await page.getByRole('img', { name: /^Bitcoin [+\-—\d]/ }).waitFor()
   await page.getByRole('img', { name: /^NVDA / }).waitFor()
   await page.getByText(/Sin cotización, no se dibujan: FONDO-X/).waitFor()
+
+  step('click a tile: asset page with volatility, trend score and description')
+  await page.getByRole('img', { name: /^NVDA / }).click()
+  await page.getByText(/^Volatilidad anual: \d/).waitFor({ timeout: 40000 })
+  await page.getByText('Cómo viene (tendencia)').waitFor()
+  await page.getByText(/un año "normal" termina entre/).waitFor()
+  await page.getByText(/Nvidia · texto de Wikipedia/).waitFor({ timeout: 40000 })
+  await page.screenshot({ path: 'test-results/ficha.png', fullPage: true })
+  await page.getByRole('button', { name: '← Volver' }).click()
+  await page.getByRole('img', { name: /^NVDA / }).waitFor()
   await page.getByRole('link', { name: /Cartera/ }).click()
 
   step('ARS display shows the rate in use')

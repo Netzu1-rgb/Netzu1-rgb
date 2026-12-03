@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { assetHref } from '../lib/links'
 import { money, pct, qty, rate } from '../lib/format'
 import { assetKey, ASSET_CLASSES } from '../lib/portfolio'
 import { emptyPlan, planReport, type Plan as PlanT } from '../lib/plan'
@@ -232,7 +234,9 @@ export default function Plan() {
                     return (
                       <tr key={k}>
                         <td>
-                          <div className="font-medium">{p.symbol}</div>
+                          <Link to={assetHref(k, p.name)} className="font-medium text-sky-300 hover:underline">
+                            {p.symbol} ›
+                          </Link>
                           <div className="text-[11px] text-slate-500">
                             {ASSET_CLASSES[p.assetClass]} · {p.name}
                           </div>

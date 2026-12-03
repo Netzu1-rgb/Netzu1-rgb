@@ -1,6 +1,7 @@
 // Squarified treemap: tile area = size, tile color = change. Groups (sectors, asset classes) get a header.
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from 'd3-hierarchy'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 
 export interface Tile {
   id: string
@@ -14,6 +15,8 @@ export interface Tile {
   detail?: string
   held?: boolean
   dimmed?: boolean
+  /** page to open on click (on touch screens: first tap shows the tooltip, second tap opens) */
+  href?: string
   ariaLabel: string
 }
 
@@ -28,6 +31,17 @@ export default function Treemap({ groups, height, tooltip }: { groups: Group[]; 
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const [hover, setHover] = useState<{ tile: Tile; x: number; y: number } | null>(null)
+  const navigate = useNavigate()
+  const lastTouch = useRef<string | null>(null)
+
+  function open(t: Tile, e: React.PointerEvent) {
+    if (!t.href) return
+    if (e.pointerType !== 'mouse' && lastTouch.current !== t.id) {
+      lastTouch.current = t.id
+      return
+    }
+    navigate(t.href)
+  }
 
   useEffect(() => {
     const el = box.current
@@ -82,7 +96,8 @@ export default function Treemap({ groups, height, tooltip }: { groups: Group[]; 
             aria-label={t.ariaLabel}
             onPointerMove={(e) => move(t, e)}
             onPointerDown={(e) => move(t, e)}
-            className="absolute flex flex-col items-center justify-center overflow-hidden rounded-[3px] text-center leading-tight text-white transition-opacity"
+            onPointerUp={(e) => open(t, e)}
+            className={`absolute flex flex-col items-center justify-center overflow-hidden rounded-[3px] text-center leading-tight text-white transition-opacity ${t.href ? 'cursor-pointer' : ''}`}
             style={{
               left: l.x0,
               top: l.y0,

@@ -54,8 +54,21 @@ try {
   const names = (await get('/api/fci')).data.map((f) => f.name)
   const fundRows = []
   for (let i = 0; i < names.length; i += 30) fundRows.push(...Object.values((await get('/api/fci?names=' + encodeURIComponent(names.slice(i, i + 30).join('|')))).data))
+  // detail pages of the preloaded portfolio's assets (history + description)
+  const assets = {}
+  if (preload) {
+    for (const t of JSON.parse(readFileSync(portfolioFile, 'utf8')).transactions) {
+      const key = t.assetClass === 'crypto' ? `crypto:${t.coingeckoId}` : `${t.assetClass}:${t.symbol.trim().toUpperCase()}`
+      if (assets[key] || !/^(cedear|stock_ar|stock_us|etf|crypto):/.test(key)) continue
+      const q = encodeURIComponent(key)
+      assets[key] = {
+        history: await get(`/api/asset/history?key=${q}`).catch((e) => ({ error: String(e.message) })),
+        profile: await get(`/api/asset/profile?key=${q}&name=${encodeURIComponent(t.name ?? t.symbol)}`).catch((e) => ({ error: String(e.message) })),
+      }
+    }
+  }
   const takenAt = new Date().toISOString()
-  writeFileSync(SNAP, JSON.stringify({ takenAt, markets, global, fx, mep, quotes: { at: quotesAt, rows }, funds: fundRows }))
+  writeFileSync(SNAP, JSON.stringify({ takenAt, markets, global, fx, mep, quotes: { at: quotesAt, rows }, funds: fundRows, assets }))
   server.kill()
 
   const dist = mkdtempSync(join(tmpdir(), 'preview-'))

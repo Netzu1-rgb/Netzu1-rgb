@@ -24,6 +24,7 @@ El plan completo y las fases están en [ARQUITECTURA.md](ARQUITECTURA.md).
   - Al cargar un ticker, el formulario comprueba si existe en la lista de precios de ese tipo de activo.
   - Se guarda en este navegador. **Exportar archivo** hace una copia; **Importar archivo** la recupera en otro navegador o equipo.
 - **Aportes:** agrupás activos en temas (por ejemplo, "IA y chips") con un peso máximo; con tu aporte mensual en pesos (pasado a dólares con el MEP de hoy) dice cuánto puede recibir cada tema este mes sin pasarse del tope y, si ya está pasado, en cuántos meses vuelve con aportes afuera. Supone precios constantes y no elige qué comprar. El plan viaja en el archivo exportado.
+- **Ficha de cada activo** (clic en un cuadro del mapa, en la cartera, en Aportes o en Cripto): gráfico de un año en dólares, rendimiento a 1/3/6/12 meses, peor caída del año, volatilidad anual, puntaje "Cómo viene" del 1 al 10 (seis controles de tendencia, cada uno visible) y "Riesgo" del 1 al 10 (por volatilidad), el rango de un año "normal" (±1 desvío; no es pronóstico) y una descripción de Wikipedia o CoinGecko. Los CEDEARs usan el historial de su acción en EE.UU.; las acciones argentinas, pesos ÷ MEP de cada día, con ajuste de splits detectados (se informa). Con menos de 200 ruedas (por ejemplo, una salida a bolsa reciente) no da puntaje.
 - Cada número lleva fuente, fecha del dato y si es en vivo, con demora o de cierre.
 
 ## Variables en Vercel
@@ -56,6 +57,8 @@ npm run build
 | ArgentinaDatos | MEP histórico por día | sin publicar | 6 h |
 | data912 | CEDEARs, acciones AR y EE.UU. | sin publicar (no oficial) | 60 s |
 | ArgentinaDatos (CAFCI) | cuotaparte de FCI | sin publicar | 1 h (lista: 6 h) |
+| data912 (historial) | cierres diarios para la ficha | sin publicar (no oficial) | 3 h |
+| Wikidata + Wikipedia | descripción (empresa buscada por su ticker en su bolsa; si no, por nombre y se avisa) | uso razonable | 7 días |
 
 Con la app abierta, cripto se refresca cada 90 s y el dólar cada 5 min, solo con la pestaña visible.
 

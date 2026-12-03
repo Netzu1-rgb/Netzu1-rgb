@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import { assetHref } from '../lib/links'
 import type { Coin, CryptoGlobal } from '../../api/_lib/sources'
 import { useLive } from '../lib/api'
 import { changeClass, compact, money, pct } from '../lib/format'
@@ -81,8 +83,10 @@ export default function Crypto() {
                       <div className="flex items-center gap-2">
                         <span className="w-7 text-right text-xs text-slate-500">{c.rank ?? ''}</span>
                         {c.image ? <img src={c.image} alt="" className="h-5 w-5 rounded-full" loading="lazy" /> : <span className="h-5 w-5" />}
-                        <span className="font-medium">{c.symbol}</span>
-                        <span className="max-w-40 truncate text-slate-400">{c.name}</span>
+                        <Link to={assetHref(`crypto:${c.id}`, c.name)} className="flex items-center gap-2 hover:underline">
+                          <span className="font-medium text-sky-300">{c.symbol}</span>
+                          <span className="max-w-40 truncate text-slate-400">{c.name}</span>
+                        </Link>
                       </div>
                     </td>
                     <td className="font-mono">{money(convert(c.priceUsd), currency)}</td>

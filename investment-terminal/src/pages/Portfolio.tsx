@@ -1,8 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { Link } from 'react-router'
+import { assetHref } from '../lib/links'
 import type { Coin } from '../../api/_lib/sources'
 import { IS_SNAPSHOT, useLive } from '../lib/api'
 import { changeClass, money, pct, qty, rate, when } from '../lib/format'
-import { ASSET_CLASSES } from '../lib/portfolio'
+import { ASSET_CLASSES, assetKey } from '../lib/portfolio'
 import { useConvert } from '../lib/settings'
 import { exportFileName, parseStore } from '../lib/storage'
 import { usePortfolio } from '../lib/store'
@@ -153,7 +155,9 @@ export default function Portfolio() {
                 {open.map((p) => (
                   <tr key={p.key}>
                     <td>
-                      <div className="font-medium">{p.symbol}</div>
+                      <Link to={assetHref(assetKey(p), p.name)} className="font-medium text-sky-300 hover:underline">
+                        {p.symbol} ›
+                      </Link>
                       <div className="text-[11px] text-slate-500">
                         {ASSET_CLASSES[p.assetClass]} · {p.name}
                       </div>

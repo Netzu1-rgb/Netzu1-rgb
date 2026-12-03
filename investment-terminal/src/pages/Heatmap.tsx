@@ -3,7 +3,8 @@ import type { Coin } from '../../api/_lib/sources'
 import { useLive } from '../lib/api'
 import { changeClass, compact, money, pct, qty } from '../lib/format'
 import { heatColor, legend, PERIODS, type Period } from '../lib/heat'
-import { ASSET_CLASSES, type Position } from '../lib/portfolio'
+import { ASSET_CLASSES, assetKey, type Position } from '../lib/portfolio'
+import { assetHref } from '../lib/links'
 import { useConvert } from '../lib/settings'
 import { usePositions } from '../lib/usePositions'
 import Treemap, { type Group, type Tile } from '../components/Treemap'
@@ -111,6 +112,7 @@ export default function Heatmap() {
           detail: money(convert(c.priceUsd), currency),
           held: !!pos,
           dimmed: !matches(c.symbol, c.name),
+          href: assetHref(`crypto:${c.id}`, c.name),
           ariaLabel: `${c.name} ${pct(ch)}`,
         }
       })
@@ -139,6 +141,7 @@ export default function Heatmap() {
         detail: money(convert(p.valueUsd), currency),
         held: false,
         dimmed: !matches(p.symbol, p.name),
+        href: assetHref(assetKey(p), p.name),
         ariaLabel: `${p.name} ${pct(ch)}`,
       })
     }
