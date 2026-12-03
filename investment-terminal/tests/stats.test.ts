@@ -97,3 +97,10 @@ describe('splits and name matches', () => {
     expect(titleMatches('SPDR S&P 500', 'SPDR')).toBe(true)
   })
 })
+
+import { trendBucket } from '../src/lib/stats'
+describe('trendBucket', () => {
+  it('6–10 positive, 4–5 neutral, 1–3 negative', () => {
+    expect([1, 3, 4, 5, 6, 10].map(trendBucket)).toEqual(['neg', 'neg', 'neu', 'neu', 'pos', 'pos'])
+  })
+})

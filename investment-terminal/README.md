@@ -7,6 +7,7 @@ El plan completo y las fases están en [ARQUITECTURA.md](ARQUITECTURA.md).
 
 - **Mapa de calor (pantalla principal):** cuadrados con tamaño por capitalización, volumen o tu exposición, y color por
   variación: verde sube, rojo baja, gris quieto, más intenso cuanto más grande el movimiento (escala ajustada al período).
+  - Filtro **Mostrar**: todos, los que suben o bajan en el período elegido y, en "Mi cartera", solo los de tendencia positiva (6–10).
   - Universo: cripto (top 50/100/250, sin stablecoins por defecto) o tu cartera agrupada por tipo de activo.
   - Períodos: 1 h, día, semana, mes, año y desde compra (cartera). Trimestre queda deshabilitado hasta tener historial de precios.
   - Al pasar el mouse (o tocar): precio, variaciones, capitalización, volumen y, si lo tenés, cantidad, valor, resultado desde la compra y peso en la cartera. Lo que tenés se marca con borde dorado.
@@ -17,6 +18,7 @@ El plan completo y las fases están en [ARQUITECTURA.md](ARQUITECTURA.md).
 - **Dólar:** MEP, CCL, oficial, blue, mayorista, cripto, tarjeta (DolarApi) y oficial del BCRA.
 - **USD / ARS:** todo se guarda en la moneda original; el botón cambia cómo se ve, con el dólar elegido (MEP por defecto), su valor y su hora a la vista.
 - **Cartera:** compras y ventas de cualquier activo, varias carteras y brokers, costo FIFO, resultado realizado y no realizado.
+  - Columna **Tendencia** (puntaje 1–10 de la ficha) y filtro: tendencia positiva (6–10), neutra (4–5), negativa (1–3), en ganancia, en pérdida.
   - Las operaciones en pesos se pasan a dólares con el MEP de ese día (ArgentinaDatos), que se completa solo y se puede corregir.
   - Precios: cripto (CoinGecko); CEDEARs, acciones argentinas y de EE.UU. (data912, **no oficial, con demora no informada**). Los precios en pesos se pasan a dólares con el MEP de hoy.
   - FCI: se elige el fondo de la lista diaria de CAFCI (ArgentinaDatos) y se valoriza con su cuotaparte de cierre.

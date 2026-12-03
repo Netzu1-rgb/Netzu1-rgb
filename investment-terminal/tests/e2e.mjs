@@ -126,6 +126,11 @@ try {
   await page.getByRole('img', { name: /^NVDA / }).waitFor()
   await page.getByText(/Sin cotización, no se dibujan: FONDO-X/).waitFor()
 
+  step('heatmap filter: only the ones that went up since purchase')
+  await page.getByRole('button', { name: 'Suben', exact: true }).click()
+  await page.waitForFunction(() => document.body.innerText.includes('Ningún activo cumple') || [...document.querySelectorAll('[role=img][aria-label]')].every((e) => /\+/.test(e.getAttribute('aria-label'))))
+  await page.getByRole('button', { name: 'Todos', exact: true }).click()
+
   step('click a tile: asset page with volatility, trend score and description')
   await page.getByRole('img', { name: /^NVDA / }).click()
   await page.getByText(/^Volatilidad anual: \d/).waitFor({ timeout: 40000 })
@@ -136,6 +141,11 @@ try {
   await page.getByRole('button', { name: '← Volver' }).click()
   await page.getByRole('img', { name: /^NVDA / }).waitFor()
   await page.getByRole('link', { name: /Cartera/ }).click()
+
+  step('portfolio: trend column and filter')
+  await page.getByText(/\d+\/10 · (Positiva|Neutra|Negativa)/).first().waitFor({ timeout: 40000 })
+  await page.getByLabel('Filtrar posiciones').selectOption('gain')
+  await page.getByLabel('Filtrar posiciones').selectOption('all')
 
   step('ARS display shows the rate in use')
   await page.getByRole('button', { name: 'ARS', exact: true }).click()

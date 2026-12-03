@@ -95,3 +95,11 @@ export function computeStats(dates: string[], close: number[], periodsPerYear: n
     typicalYear: volPct === null ? null : { down: (Math.exp(-volPct / 100) - 1) * 100, up: (Math.exp(volPct / 100) - 1) * 100 },
   }
 }
+
+export type TrendBucket = 'pos' | 'neu' | 'neg'
+export const TREND_LABEL: Record<TrendBucket, string> = { pos: 'Positiva', neu: 'Neutra', neg: 'Negativa' }
+
+/** 6–10 positive, 4–5 neutral, 1–3 negative. */
+export function trendBucket(score: number): TrendBucket {
+  return score >= 6 ? 'pos' : score >= 4 ? 'neu' : 'neg'
+}

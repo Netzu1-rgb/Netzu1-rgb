@@ -5,6 +5,8 @@ import { changeClass, compact, money, pct, qty } from '../lib/format'
 import { heatColor, legend, PERIODS, type Period } from '../lib/heat'
 import { ASSET_CLASSES, assetKey, type Position } from '../lib/portfolio'
 import { assetHref } from '../lib/links'
+import { trendBucket } from '../lib/stats'
+import { useTrends } from '../lib/useTrends'
 import { useConvert } from '../lib/settings'
 import { usePositions } from '../lib/usePositions'
 import Treemap, { type Group, type Tile } from '../components/Treemap'
@@ -13,6 +15,7 @@ import { ErrorBox, Loading, SourceBadge } from '../components/ui'
 type Universe = 'crypto' | 'portfolio'
 type SizeBy = 'cap' | 'volume' | 'exposure'
 type Scale = 'compressed' | 'proportional' | 'equal'
+type Show = 'all' | 'up' | 'down' | 'trend'
 
 /**
  * Area = value^exponent. Proportional (1) is the honest one but Bitcoin takes half the map and the small coins
@@ -67,9 +70,20 @@ export default function Heatmap() {
   const area = (v: number | null | undefined) => (v && v > 0 ? v ** SCALE_EXP[scale] : 0)
   const [noStable, setNoStable] = useState(true)
   const [query, setQuery] = useState('')
+  const [show, setShow] = useState<Show>(() => read('heat.show', ['all', 'up', 'down', 'trend'] as const, 'all'))
   const markets = useLive<Coin[]>('/api/crypto/markets', 90)
   const { positions, totals: tot, quotes, stockChanges } = usePositions('all')
   const { currency, convert } = useConvert()
+  const trends = useTrends(universe === 'portfolio' ? positions.filter((p) => p.quantity > 0).map(assetKey) : [])
+  const keep = (ch: number | null, key?: string) => {
+    if (show === 'up') return ch !== null && ch > 0
+    if (show === 'down') return ch !== null && ch < 0
+    if (show === 'trend') {
+      const s = key ? trends[key]?.score : null
+      return s != null && trendBucket(s) === 'pos'
+    }
+    return true
+  }
 
   const setUniverse = (u: Universe) => {
     setUniverseState(u)
@@ -77,6 +91,7 @@ export default function Heatmap() {
     if (u === 'crypto' && sizeBy === 'exposure') setSizeBy('cap')
     if (u === 'portfolio') setSizeBy('exposure')
     if (u === 'crypto' && period === 'since') setPeriod('d1')
+    if (u === 'crypto' && show === 'trend') setShow('all')
   }
 
   const held = useMemo(() => {
@@ -99,7 +114,7 @@ export default function Heatmap() {
 
   const { groups, hidden } = useMemo((): { groups: Group[]; hidden: string[] } => {
     if (universe === 'crypto') {
-      const list = (markets.value?.data ?? []).filter((c) => !(noStable && c.stable)).slice(0, count)
+      const list = (markets.value?.data ?? []).filter((c) => !(noStable && c.stable)).slice(0, count).filter((c) => keep(coinChange(c, period)))
       const tiles: Tile[] = list.map((c) => {
         const ch = coinChange(c, period)
         const pos = held.get(c.id)
@@ -126,6 +141,7 @@ export default function Heatmap() {
       const coin = p.coingeckoId ? coinsById.get(p.coingeckoId) : undefined
       const ch = period === 'since' ? p.unrealizedPct : coin ? coinChange(coin, period) : period === 'd1' ? (stockChanges[`${p.assetClass}:${p.symbol}`] ?? null) : null
       const size = sizeBy === 'exposure' ? p.valueUsd : sizeBy === 'volume' ? (coin?.volume24hUsd ?? null) : (coin?.marketCapUsd ?? null)
+      if (!keep(ch, assetKey(p))) continue
       if (size === null || size <= 0) {
         hiddenList.push(p.symbol)
         continue
@@ -147,7 +163,7 @@ export default function Heatmap() {
     }
     return { groups: [...byClass].map(([name, tiles]) => ({ name, tiles })), hidden: hiddenList }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [universe, markets.value, noStable, count, period, sizeBy, scale, held, positions, coinsById, stockChanges, q, currency, convert])
+  }, [universe, markets.value, noStable, count, period, sizeBy, scale, held, positions, coinsById, stockChanges, q, currency, convert, show, trends])
 
   function tooltip(t: Tile) {
     const pos = universe === 'crypto' ? held.get(t.id) : positions.find((p) => p.key === t.id)
@@ -170,6 +186,7 @@ export default function Heatmap() {
           return coin ? <div key={p.id}>{row(p.label, pct(v), changeClass(v))}</div> : null
         })}
         {!coin && pos?.priceUsd != null && row('Precio (en USD)', money(convert(pos.priceUsd), currency))}
+        {pos && universe === 'portfolio' && trends[assetKey(pos)]?.score != null && row('Tendencia', `${trends[assetKey(pos)].score} / 10`)}
         {!coin && pos && row('Día', pct(stockChanges[`${pos.assetClass}:${pos.symbol}`] ?? null), changeClass(stockChanges[`${pos.assetClass}:${pos.symbol}`] ?? null))}
         {coin && row('Capitalización', compact(convert(coin.marketCapUsd), currency))}
         {coin && row('Volumen 24 h', compact(convert(coin.volume24hUsd), currency))}
@@ -240,6 +257,20 @@ export default function Heatmap() {
           }}
           options={(['compressed', 'proportional', 'equal'] as const).map((v) => ({ id: v, label: SCALE_LABEL[v] }))}
         />
+        <Seg
+          label="Mostrar"
+          value={show}
+          onChange={(v) => {
+            setShow(v)
+            save('heat.show', v)
+          }}
+          options={[
+            { id: 'all', label: 'Todos' },
+            { id: 'up', label: 'Suben' },
+            { id: 'down', label: 'Bajan' },
+            { id: 'trend', label: 'Tendencia positiva', disabled: universe !== 'portfolio' ? 'Solo para "Mi cartera": calcula la tendencia de cada activo con su historial.' : undefined },
+          ]}
+        />
         {universe === 'crypto' && (
           <>
             <select value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label="Cantidad" className="!py-1 !text-xs">
@@ -262,7 +293,13 @@ export default function Heatmap() {
         <Loading />
       ) : empty ? (
         <div className="rounded-lg border border-line bg-panel p-6 text-center text-sm text-slate-400">
-          {universe === 'portfolio' ? 'No hay posiciones con cotización para dibujar. Cargá operaciones en Cartera.' : 'Sin datos.'}
+          {show !== 'all'
+            ? show === 'trend' && Object.values(trends).some((t) => t.status === 'loading')
+              ? 'Calculando la tendencia de cada activo…'
+              : `Ningún activo cumple el filtro "${{ up: 'Suben', down: 'Bajan', trend: 'Tendencia positiva' }[show]}"${show === 'trend' ? '' : ' en este período'}.`
+            : universe === 'portfolio'
+              ? 'No hay posiciones con cotización para dibujar. Cargá operaciones en Cartera.'
+              : 'Sin datos.'}
         </div>
       ) : (
         <Treemap groups={groups} height={height} tooltip={tooltip} />
@@ -292,6 +329,11 @@ export default function Heatmap() {
         <p className="text-xs text-slate-400">Acciones y CEDEARs: por ahora solo hay variación del día y desde la compra (las demás llegan con el historial de precios).</p>
       )}
       {hidden.length > 0 && <p className="text-xs text-slate-400">Sin cotización, no se dibujan: {hidden.join(', ')}.</p>}
+      {show === 'trend' && (
+        <p className="text-xs text-slate-400">
+          Tendencia positiva = puntaje "Cómo viene" de 6 a 10 en la ficha de cada activo. Describe cómo se movió el precio, no si conviene comprar. Los activos con menos de 200 ruedas de historia no tienen puntaje y no aparecen.
+        </p>
+      )}
       {meta && <SourceBadge meta={meta} receivedAt={universe === 'crypto' ? markets.receivedAt : quotes.receivedAt} stale={!!error} />}
       {universe === 'crypto' && markets.value?.data.some((c) => c.stable === null) && (
         <p className="text-xs text-amber-200">No se pudo cargar la lista de stablecoins: se muestran todas.</p>

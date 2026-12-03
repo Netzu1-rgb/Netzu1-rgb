@@ -1,6 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router'
 import { assetHref } from '../lib/links'
+import { TREND_LABEL, trendBucket, type TrendBucket } from '../lib/stats'
+import { useTrends } from '../lib/useTrends'
 import type { Coin } from '../../api/_lib/sources'
 import { IS_SNAPSHOT, useLive } from '../lib/api'
 import { changeClass, money, pct, qty, rate, when } from '../lib/format'
@@ -23,7 +25,23 @@ export default function Portfolio() {
   const markets = useLive<Coin[]>(adding ? '/api/crypto/markets' : null, 600)
   const { positions, issues, totals: t, quotes, stocks, funds, mep, txs } = usePositions(scope)
   const { currency, convert } = useConvert()
-  const open = positions.filter((p) => p.quantity > 0).sort((a, b) => (b.valueUsd ?? b.costUsd) - (a.valueUsd ?? a.costUsd))
+  const [filter, setFilter] = useState<'all' | TrendBucket | 'gain' | 'loss'>('all')
+  const allOpen = positions.filter((p) => p.quantity > 0).sort((a, b) => (b.valueUsd ?? b.costUsd) - (a.valueUsd ?? a.costUsd))
+  const trends = useTrends(allOpen.map(assetKey))
+  const open = allOpen.filter((p) => {
+    if (filter === 'all') return true
+    if (filter === 'gain') return (p.unrealizedUsd ?? 0) > 0
+    if (filter === 'loss') return (p.unrealizedUsd ?? 0) < 0
+    const s = trends[assetKey(p)]?.score
+    return s != null && trendBucket(s) === filter
+  })
+  const trendCell = (key: string) => {
+    const t = trends[key]
+    if (!t || t.status === 'loading') return <span className="text-slate-500">…</span>
+    if (t.score === null) return <span className="text-slate-500" title={t.status === 'short' ? 'Menos de 200 ruedas de historia' : t.status === 'none' ? 'Sin historial para este tipo de activo' : 'No se pudo calcular'}>—</span>
+    const b = trendBucket(t.score)
+    return <span className={b === 'pos' ? 'text-up' : b === 'neg' ? 'text-down' : 'text-slate-300'}>{t.score}/10 · {TREND_LABEL[b]}</span>
+  }
   const closed = positions.filter((p) => p.quantity === 0)
   const pctUnreal = t.pricedCostUsd > 0 ? (t.unrealizedUsd / t.pricedCostUsd) * 100 : null
   const portfolioName = (id: string) => store.portfolios.find((p) => p.id === id)?.name ?? id
@@ -120,7 +138,20 @@ export default function Portfolio() {
         </ErrorBox>
       )}
 
-      <Panel title="Posiciones" right={quotes.value ? <SourceBadge meta={quotes.value.meta} receivedAt={quotes.receivedAt} stale={!!quotes.error} /> : undefined}>
+      <Panel
+        title="Posiciones"
+        right={
+          <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} aria-label="Filtrar posiciones" className="!py-1 !text-xs">
+            <option value="all">Todas</option>
+            <option value="pos">Tendencia positiva (6–10)</option>
+            <option value="neu">Tendencia neutra (4–5)</option>
+            <option value="neg">Tendencia negativa (1–3)</option>
+            <option value="gain">En ganancia</option>
+            <option value="loss">En pérdida</option>
+          </select>
+        }
+      >
+        {quotes.value && <div className="mb-2"><SourceBadge meta={quotes.value.meta} receivedAt={quotes.receivedAt} stale={!!quotes.error} /></div>}
         {quotes.error && !quotes.value && <ErrorBox>Precios cripto: {quotes.error}</ErrorBox>}
         {stocks.error && !stocks.value && <ErrorBox>Precios de acciones y CEDEARs: {stocks.error}</ErrorBox>}
         {funds.error && !funds.value && <ErrorBox>Valor de los FCI: {funds.error}</ErrorBox>}
@@ -134,7 +165,7 @@ export default function Portfolio() {
           </div>
         )}
         {open.length === 0 ? (
-          <p className="text-sm text-slate-400">Sin posiciones abiertas.</p>
+          <p className="text-sm text-slate-400">{allOpen.length === 0 ? 'Sin posiciones abiertas.' : Object.values(trends).some((t) => t.status === 'loading') && filter !== 'gain' && filter !== 'loss' ? 'Calculando la tendencia…' : 'Ninguna posición cumple el filtro.'}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="data">
@@ -148,6 +179,7 @@ export default function Portfolio() {
                   <th>No realizado</th>
                   <th>%</th>
                   <th>Peso</th>
+                  <th>Tendencia</th>
                   <th>Broker</th>
                 </tr>
               </thead>
@@ -169,13 +201,14 @@ export default function Portfolio() {
                     <td className={changeClass(p.unrealizedUsd)}>{money(convert(p.unrealizedUsd), currency)}</td>
                     <td className={changeClass(p.unrealizedPct)}>{pct(p.unrealizedPct)}</td>
                     <td>{p.valueUsd !== null && t.valueUsd > 0 ? pct((p.valueUsd / t.valueUsd) * 100, 1).replace('+', '') : '—'}</td>
+                    <td>{trendCell(assetKey(p))}</td>
                     <td className="text-slate-400">{p.brokers.join(', ') || '—'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <p className="mt-2 text-[11px] text-slate-500">
-              Peso = sobre el valor con cotización. Costos y resultados en dólares: las operaciones en pesos se convierten con el tipo de cambio de su fecha.
+              Tendencia = puntaje "Cómo viene" de la ficha (tocá el activo): cómo se movió el precio, no si conviene comprar. Peso = sobre el valor con cotización. Costos y resultados en dólares: las operaciones en pesos se convierten con el tipo de cambio de su fecha.
             </p>
           </div>
         )}
