@@ -36,6 +36,7 @@ El plan completo y las fases están en [ARQUITECTURA.md](ARQUITECTURA.md).
 | `APP_PASSWORD` | sí | La contraseña para entrar (12 caracteres o más). La elegís vos. |
 | `SESSION_SECRET` | sí | 32 caracteres o más, aleatorio (`openssl rand -base64 48`). Si se cambia, se cierran todas las sesiones. |
 | `COINGECKO_API_KEY` | no | Clave gratis "Demo" de CoinGecko. Sin ella funciona con el límite público, más bajo. |
+| `PORTFOLIO_JSON` | no | Cartera inicial (el JSON exportado). Un navegador sin datos guardados arranca con ella, así un celular nuevo ya la muestra. Es una copia de arranque: los cambios hechos en la app quedan en ese navegador. |
 
 ## Desarrollo
 

@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Store, Tx } from './portfolio'
 import type { Plan } from './plan'
-import { loadStore, saveStore } from './storage'
+import { loadStore, parseStore, saveStore } from './storage'
+import { api, IS_SNAPSHOT } from './api'
 
 interface PortfolioCtx {
   store: Store
@@ -31,6 +32,26 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     const err = saveStore(store)
     if (err) setWarning(err)
   }, [store])
+
+  // a browser with nothing saved starts from the copy kept in the Vercel project, if there is one
+  useEffect(() => {
+    if (IS_SNAPSHOT || store.transactions.length > 0) return
+    let alive = true
+    api<{ data: unknown }>('/api/portfolio')
+      .then((r) => {
+        if (!alive || !r.data) return
+        const parsed = parseStore(JSON.stringify(r.data))
+        if (parsed.ok) {
+          setStore((cur) => (cur.transactions.length > 0 ? cur : parsed.store))
+          setWarning(null)
+        } else setWarning(`La cartera guardada en el servidor no es válida (${parsed.error}).`)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const value: PortfolioCtx = {
     store,
