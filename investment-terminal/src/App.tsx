@@ -10,6 +10,7 @@ import Heatmap from './pages/Heatmap'
 import Crypto from './pages/Crypto'
 import Dollar from './pages/Dollar'
 import Portfolio from './pages/Portfolio'
+import Plan from './pages/Plan'
 import { Loading } from './components/ui'
 import { DialogProvider } from './components/Dialog'
 
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="cripto" element={<Crypto />} />
             <Route path="dolar" element={<Dollar />} />
             <Route path="cartera" element={<Portfolio />} />
+            <Route path="aportes" element={<Plan />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

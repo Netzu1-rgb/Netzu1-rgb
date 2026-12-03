@@ -9,6 +9,7 @@ const NAV = [
   { to: '/', label: 'Mapa', icon: '▦' },
   { to: '/resumen', label: 'Resumen', icon: '◧' },
   { to: '/cartera', label: 'Cartera', icon: '▤' },
+  { to: '/aportes', label: 'Aportes', icon: '⊕' },
   { to: '/cripto', label: 'Cripto', icon: '◈' },
   { to: '/dolar', label: 'Dólar', icon: '$' },
 ]

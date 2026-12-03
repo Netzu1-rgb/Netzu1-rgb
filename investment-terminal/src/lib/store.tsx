@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Store, Tx } from './portfolio'
+import type { Plan } from './plan'
 import { loadStore, saveStore } from './storage'
 
 interface PortfolioCtx {
@@ -11,6 +12,7 @@ interface PortfolioCtx {
   addPortfolio: (name: string) => string
   replace: (s: Store) => void
   markExported: () => void
+  setPlan: (p: Plan) => void
 }
 
 const Ctx = createContext<PortfolioCtx | null>(null)
@@ -46,6 +48,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       setWarning(null)
     },
     markExported: () => setStore((s) => ({ ...s, lastExportAt: new Date().toISOString() })),
+    setPlan: (plan) => setStore((s) => ({ ...s, plan })),
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

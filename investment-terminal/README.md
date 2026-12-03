@@ -23,6 +23,7 @@ El plan completo y las fases están en [ARQUITECTURA.md](ARQUITECTURA.md).
   - Bonos y "otros" todavía no tienen fuente: dicen "sin cotización" y **no suman** al valor. Nunca se inventa un precio.
   - Al cargar un ticker, el formulario comprueba si existe en la lista de precios de ese tipo de activo.
   - Se guarda en este navegador. **Exportar archivo** hace una copia; **Importar archivo** la recupera en otro navegador o equipo.
+- **Aportes:** agrupás activos en temas (por ejemplo, "IA y chips") con un peso máximo; con tu aporte mensual en pesos (pasado a dólares con el MEP de hoy) dice cuánto puede recibir cada tema este mes sin pasarse del tope y, si ya está pasado, en cuántos meses vuelve con aportes afuera. Supone precios constantes y no elige qué comprar. El plan viaja en el archivo exportado.
 - Cada número lleva fuente, fecha del dato y si es en vivo, con demora o de cierre.
 
 ## Variables en Vercel

@@ -1,6 +1,7 @@
 // Portfolio model and calculations. Everything is computed from the list of operations; nothing is stored
 // besides the operations themselves. Amounts are converted to USD with the exchange rate of each operation.
 import { z } from 'zod'
+import { planSchema } from './plan'
 
 export const ASSET_CLASSES = {
   crypto: 'Cripto',
@@ -47,6 +48,8 @@ export const storeSchema = z.object({
   portfolios: z.array(z.object({ id: z.string().min(1).max(64), name: z.string().trim().min(1).max(60) })).min(1),
   transactions: z.array(txSchema),
   lastExportAt: z.string().optional(),
+  /** contribution plan (themes and caps); optional so older files still import */
+  plan: planSchema.optional(),
 })
 export type Store = z.infer<typeof storeSchema>
 
