@@ -71,6 +71,12 @@ export async function cached<T>(key: string, ttlSeconds: number, load: () => Pro
   return value
 }
 
+/** The cached value if it is still fresh, without loading it. */
+export function peek<T>(key: string): T | undefined {
+  const hit = memory.get(key)
+  return hit && hit.until > Date.now() ? (hit.value as T) : undefined
+}
+
 /** Turns any error into the JSON answer the app shows (no stack traces, no secrets). */
 export function errorResponse(err: unknown): Response {
   if (err instanceof UpstreamError) {

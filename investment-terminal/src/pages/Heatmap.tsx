@@ -67,13 +67,14 @@ export default function Heatmap() {
   const [noStable, setNoStable] = useState(true)
   const [query, setQuery] = useState('')
   const markets = useLive<Coin[]>('/api/crypto/markets', 90)
-  const { positions, totals: tot, quotes } = usePositions('all')
+  const { positions, totals: tot, quotes, stockChanges } = usePositions('all')
   const { currency, convert } = useConvert()
 
   const setUniverse = (u: Universe) => {
     setUniverseState(u)
     save('heat.universe', u)
     if (u === 'crypto' && sizeBy === 'exposure') setSizeBy('cap')
+    if (u === 'portfolio') setSizeBy('exposure')
     if (u === 'crypto' && period === 'since') setPeriod('d1')
   }
 
@@ -121,7 +122,7 @@ export default function Heatmap() {
     const hiddenList: string[] = []
     for (const p of open) {
       const coin = p.coingeckoId ? coinsById.get(p.coingeckoId) : undefined
-      const ch = period === 'since' ? p.unrealizedPct : coinChange(coin, period)
+      const ch = period === 'since' ? p.unrealizedPct : coin ? coinChange(coin, period) : period === 'd1' ? (stockChanges[`${p.assetClass}:${p.symbol}`] ?? null) : null
       const size = sizeBy === 'exposure' ? p.valueUsd : sizeBy === 'volume' ? (coin?.volume24hUsd ?? null) : (coin?.marketCapUsd ?? null)
       if (size === null || size <= 0) {
         hiddenList.push(p.symbol)
@@ -143,7 +144,7 @@ export default function Heatmap() {
     }
     return { groups: [...byClass].map(([name, tiles]) => ({ name, tiles })), hidden: hiddenList }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [universe, markets.value, noStable, count, period, sizeBy, scale, held, positions, coinsById, q, currency, convert])
+  }, [universe, markets.value, noStable, count, period, sizeBy, scale, held, positions, coinsById, stockChanges, q, currency, convert])
 
   function tooltip(t: Tile) {
     const pos = universe === 'crypto' ? held.get(t.id) : positions.find((p) => p.key === t.id)
@@ -165,6 +166,8 @@ export default function Heatmap() {
           const v = coinChange(coin, p.id)
           return coin ? <div key={p.id}>{row(p.label, pct(v), changeClass(v))}</div> : null
         })}
+        {!coin && pos?.priceUsd != null && row('Precio (en USD)', money(convert(pos.priceUsd), currency))}
+        {!coin && pos && row('Día', pct(stockChanges[`${pos.assetClass}:${pos.symbol}`] ?? null), changeClass(stockChanges[`${pos.assetClass}:${pos.symbol}`] ?? null))}
         {coin && row('Capitalización', compact(convert(coin.marketCapUsd), currency))}
         {coin && row('Volumen 24 h', compact(convert(coin.volume24hUsd), currency))}
         {pos && (
@@ -282,6 +285,9 @@ export default function Heatmap() {
           </span>
         </div>
       </div>
+      {universe === 'portfolio' && period !== 'd1' && period !== 'since' && positions.some((p) => p.quantity > 0 && !p.coingeckoId) && (
+        <p className="text-xs text-slate-400">Acciones y CEDEARs: por ahora solo hay variación del día y desde la compra (las demás llegan con el historial de precios).</p>
+      )}
       {hidden.length > 0 && <p className="text-xs text-slate-400">Sin cotización, no se dibujan: {hidden.join(', ')}.</p>}
       {meta && <SourceBadge meta={meta} receivedAt={universe === 'crypto' ? markets.receivedAt : quotes.receivedAt} stale={!!error} />}
       {universe === 'crypto' && markets.value?.data.some((c) => c.stable === null) && (

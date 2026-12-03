@@ -1,7 +1,7 @@
 // Adapters: one function per source. Each one validates what the source sends and maps it to our own types,
 // so a change on their side fails loudly here instead of showing a wrong number in the app.
 import { z } from 'zod'
-import { cached, fetchJson, UpstreamError, type Envelope } from './http.js'
+import { cached, fetchJson, peek, UpstreamError, type Envelope } from './http.js'
 
 const num = z.number().finite()
 const optNum = num.nullable().optional().transform((v) => v ?? null)
@@ -106,8 +106,13 @@ export async function coinMarkets(ids: string[] = []): Promise<Envelope<Coin[]>>
   })
   if (ids.length) params.set('ids', ids.join(','))
   const url = `${COINGECKO}/coins/markets?${params}`
+  // coins of the portfolio are usually in the top 250 that is already cached: no extra call
+  const top = ids.length ? peek<Coin[]>('cg:markets:') : undefined
+  const fromTop = top?.filter((c) => ids.includes(c.id))
   const [coins, stable] = await Promise.all([
-    cached(`cg:markets:${ids.join(',')}`, 60, async () => parseCoins(await fetchJson('CoinGecko', url, coingeckoHeaders()))),
+    fromTop && fromTop.length === ids.length
+      ? fromTop
+      : cached(`cg:markets:${ids.join(',')}`, 60, async () => parseCoins(await fetchJson('CoinGecko', url, coingeckoHeaders()))),
     stablecoinIds().catch(() => null),
   ])
   const data = coins.map((c) => ({ ...c, stable: stable ? stable.has(c.id) : null }))
@@ -291,6 +296,80 @@ export async function mepOn(date: string): Promise<Envelope<{ date: string; sell
       freshness: 'close',
       currency: 'ARS por USD',
       note: 'Dólar MEP de cierre (venta) de ese día.',
+    },
+  }
+}
+
+// ---------- data912 (Argentine market + US stocks) ----------
+// Free, no key, NOT official: the site itself calls it educational. Its answers carry no quote time, only the
+// HTTP Last-Modified of the list; BYMA prices from free sources are usually delayed. Shown as "con demora".
+
+export type Market = 'cedear' | 'stock_ar' | 'stock_us'
+
+const DATA912_LISTS: { market: Market; path: string; currency: 'ARS' | 'USD' }[] = [
+  { market: 'cedear', path: 'live/arg_cedears', currency: 'ARS' },
+  { market: 'stock_ar', path: 'live/arg_stocks', currency: 'ARS' },
+  { market: 'stock_us', path: 'live/usa_stocks', currency: 'USD' },
+  { market: 'stock_us', path: 'live/usa_adrs', currency: 'USD' },
+]
+
+const quoteRow = z.object({ symbol: z.string(), c: num.nullable().optional(), pct_change: num.nullable().optional(), v: num.nullable().optional() })
+
+export interface Quote {
+  market: Market
+  symbol: string
+  price: number
+  currency: 'ARS' | 'USD'
+  changePct: number | null
+  volume: number | null
+}
+
+export function parseData912(raw: unknown, market: Market, currency: 'ARS' | 'USD'): Quote[] {
+  const out: Quote[] = []
+  for (const row of z.array(z.unknown()).parse(raw)) {
+    const r = quoteRow.safeParse(row)
+    if (!r.success || !r.data.c || r.data.c <= 0) continue // no last price: left out, never 0
+    out.push({ market, symbol: r.data.symbol.toUpperCase(), price: r.data.c, currency, changePct: r.data.pct_change ?? null, volume: r.data.v ?? null })
+  }
+  return out
+}
+
+async function data912List(l: (typeof DATA912_LISTS)[number]): Promise<{ quotes: Quote[]; at: string | null }> {
+  return cached(`d912:${l.path}`, 60, async () => {
+    const url = `https://data912.com/${l.path}`
+    let res: Response
+    try {
+      res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
+    } catch {
+      throw new UpstreamError('data912', 0, 'sin conexión')
+    }
+    if (!res.ok) throw new UpstreamError('data912', res.status, `respondió ${res.status}`)
+    const lm = res.headers.get('last-modified')
+    return { quotes: parseData912(await res.json(), l.market, l.currency), at: lm ? new Date(lm).toISOString() : null }
+  })
+}
+
+export const QUOTE_KEY = /^(cedear|stock_ar|stock_us):[A-Z0-9.]{1,12}$/
+
+/** Quotes for keys like "cedear:NVDA", "stock_ar:YPFD", "stock_us:TSM". Only the lists needed are fetched. */
+export async function quotes(keys: string[]): Promise<Envelope<Record<string, Quote>>> {
+  const markets = new Set(keys.map((k) => k.split(':')[0] as Market))
+  const lists = DATA912_LISTS.filter((l) => markets.has(l.market))
+  const results = await Promise.all(lists.map(data912List))
+  const byKey: Record<string, Quote> = {}
+  for (const r of results) for (const q of r.quotes) byKey[`${q.market}:${q.symbol}`] ??= q
+  const data: Record<string, Quote> = {}
+  for (const k of keys) if (byKey[k]) data[k] = byKey[k]
+  const at = results.map((r) => r.at).filter((x): x is string => !!x).sort()[0] ?? null
+  return {
+    data,
+    meta: {
+      source: 'data912 (no oficial)',
+      sourceUrl: 'https://data912.com/',
+      fetchedAt: new Date().toISOString(),
+      dataAt: at,
+      freshness: 'delayed',
+      note: 'Último precio operado. Fuente gratuita no oficial; la demora exacta no está informada. CEDEARs y acciones argentinas en pesos.',
     },
   }
 }

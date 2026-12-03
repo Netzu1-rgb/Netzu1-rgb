@@ -18,7 +18,9 @@ El plan completo y las fases están en [ARQUITECTURA.md](ARQUITECTURA.md).
 - **USD / ARS:** todo se guarda en la moneda original; el botón cambia cómo se ve, con el dólar elegido (MEP por defecto), su valor y su hora a la vista.
 - **Cartera:** compras y ventas de cualquier activo, varias carteras y brokers, costo FIFO, resultado realizado y no realizado.
   - Las operaciones en pesos se pasan a dólares con el MEP de ese día (ArgentinaDatos), que se completa solo y se puede corregir.
-  - Solo las cripto tienen precio por ahora. Acciones, CEDEARs, ETFs y FCI dicen "sin cotización" y **no suman** al valor, nunca se inventa un precio.
+  - Precios: cripto (CoinGecko); CEDEARs, acciones argentinas y de EE.UU. (data912, **no oficial, con demora no informada**). Los precios en pesos se pasan a dólares con el MEP de hoy.
+  - FCI, bonos y "otros" todavía no tienen fuente: dicen "sin cotización" y **no suman** al valor. Nunca se inventa un precio.
+  - Al cargar un ticker, el formulario comprueba si existe en la lista de precios de ese tipo de activo.
   - Se guarda en este navegador. **Exportar archivo** hace una copia; **Importar archivo** la recupera en otro navegador o equipo.
 - Cada número lleva fuente, fecha del dato y si es en vivo, con demora o de cierre.
 
@@ -50,6 +52,7 @@ npm run build
 | DolarApi | dólares de mercado | sin publicar | 120 s |
 | BCRA (API oficial) | dólar oficial | sin publicar | 30 min |
 | ArgentinaDatos | MEP histórico por día | sin publicar | 6 h |
+| data912 | CEDEARs, acciones AR y EE.UU. | sin publicar (no oficial) | 60 s |
 
 Con la app abierta, cripto se refresca cada 90 s y el dólar cada 5 min, solo con la pestaña visible.
 

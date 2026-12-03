@@ -33,8 +33,23 @@ try {
   const fx = await get('/api/fx')
   const hist = await (await fetch('https://api.argentinadatos.com/v1/cotizaciones/dolares/bolsa')).json()
   const mep = hist.slice(-500).map((r) => ({ fecha: r.fecha, venta: r.venta }))
+  const lists = [
+    ['cedear', 'live/arg_cedears', 'ARS'],
+    ['stock_ar', 'live/arg_stocks', 'ARS'],
+    ['stock_us', 'live/usa_stocks', 'USD'],
+    ['stock_us', 'live/usa_adrs', 'USD'],
+  ]
+  const rows = []
+  let quotesAt = null
+  for (const [market, path, currency] of lists) {
+    const r = await fetch(`https://data912.com/${path}`)
+    if (!r.ok) throw new Error(`data912 ${path}: ${r.status}`)
+    quotesAt ??= r.headers.get('last-modified') ? new Date(r.headers.get('last-modified')).toISOString() : null
+    for (const x of await r.json())
+      if (x.c > 0) rows.push({ market, symbol: String(x.symbol).toUpperCase(), price: x.c, currency, changePct: x.pct_change ?? null, volume: null })
+  }
   const takenAt = new Date().toISOString()
-  writeFileSync(SNAP, JSON.stringify({ takenAt, markets, global, fx, mep }))
+  writeFileSync(SNAP, JSON.stringify({ takenAt, markets, global, fx, mep, quotes: { at: quotesAt, rows } }))
   server.kill()
 
   const dist = mkdtempSync(join(tmpdir(), 'preview-'))

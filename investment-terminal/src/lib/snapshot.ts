@@ -1,7 +1,7 @@
 // Preview build only (VITE_SNAPSHOT=1): answers the /api calls from a saved copy of real responses, because the
 // preview page cannot reach the data sources. Never used by the published app.
 import type { Envelope } from '../../api/_lib/http'
-import type { Coin } from '../../api/_lib/sources'
+import type { Coin, Quote } from '../../api/_lib/sources'
 import data from '../snapshot/data.json'
 
 interface Snapshot {
@@ -10,6 +10,7 @@ interface Snapshot {
   global: Envelope<unknown>
   fx: Envelope<unknown>
   mep: { fecha: string; venta: number }[]
+  quotes: { at: string | null; rows: Quote[] }
 }
 const snap = data as unknown as Snapshot
 export const SNAPSHOT_AT = snap.takenAt
@@ -27,6 +28,18 @@ export async function snapshotApi(path: string): Promise<unknown> {
     case '/api/crypto/markets': {
       const ids = url.searchParams.get('ids')?.split(',')
       return ids ? { ...snap.markets, data: snap.markets.data.filter((c) => ids.includes(c.id)) } : snap.markets
+    }
+    case '/api/quotes': {
+      const keys = (url.searchParams.get('keys') ?? '').split(',')
+      const data: Record<string, Quote> = {}
+      for (const q of snap.quotes.rows) {
+        const k = `${q.market}:${q.symbol}`
+        if (keys.includes(k) && !data[k]) data[k] = q
+      }
+      return {
+        data,
+        meta: { source: 'data912 (no oficial)', sourceUrl: 'https://data912.com/', fetchedAt: snap.takenAt, dataAt: snap.quotes.at, freshness: 'delayed' },
+      }
     }
     case '/api/fx': {
       const day = url.searchParams.get('mep')

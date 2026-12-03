@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import type { Coin } from '../../api/_lib/sources'
+import type { Coin, Quote } from '../../api/_lib/sources'
+import { quoteKey } from '../lib/usePositions'
 import type { Envelope } from '../../api/_lib/http'
 import { api } from '../lib/api'
 import { qty, rate, today } from '../lib/format'
 import { ASSET_CLASSES, txSchema, type AssetClass, type Tx } from '../lib/portfolio'
 import { usePortfolio } from '../lib/store'
+import { useSettings } from '../lib/settings'
 import { ErrorBox } from './ui'
 
 /**
@@ -29,6 +31,8 @@ function Reading({ value }: { value: string }) {
 
 export default function TxForm({ coins, portfolioId, onDone }: { coins: Coin[]; portfolioId: string; onDone: () => void }) {
   const { store, addTx } = usePortfolio()
+  const { fx } = useSettings()
+  const mepNow = fx.value?.data.rates.find((r) => r.kind === 'mep') ?? null
   const brokers = useMemo(() => [...new Set(store.transactions.map((t) => t.broker).filter(Boolean))], [store.transactions])
   const [f, setF] = useState({
     portfolioId: portfolioId === 'all' ? store.portfolios[0].id : portfolioId,
@@ -50,6 +54,27 @@ export default function TxForm({ coins, portfolioId, onDone }: { coins: Coin[]; 
   const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }))
 
+  // non-crypto: check the ticker against the price source while typing
+  const [found, setFound] = useState<string | null>(null)
+  useEffect(() => {
+    const key = f.symbol.trim() && quoteKey(f.assetClass, f.symbol)
+    if (!key || !/^[A-Za-z0-9.]{1,12}$/.test(f.symbol.trim())) return setFound(null)
+    let alive = true
+    const id = window.setTimeout(() => {
+      api<Envelope<Record<string, Quote>>>(`/api/quotes?keys=${key}`)
+        .then((r) => {
+          if (!alive) return
+          const q = r.data[key]
+          setFound(q ? `✓ cotiza ${q.currency === 'USD' ? 'US$' : '$'} ${rate(q.price)} (${r.meta.source})` : '✗ no aparece en esa lista: revisá el ticker o el tipo de activo')
+        })
+        .catch(() => alive && setFound(null))
+    }, 500)
+    return () => {
+      alive = false
+      window.clearTimeout(id)
+    }
+  }, [f.symbol, f.assetClass])
+
   const coin = useMemo(() => coins.find((c) => `${c.name} (${c.symbol})` === f.coinQuery) ?? null, [coins, f.coinQuery])
 
   // operations in pesos: MEP of that day, editable
@@ -63,11 +88,18 @@ export default function TxForm({ coins, portfolioId, onDone }: { coins: Coin[]; 
         setF((s) => ({ ...s, fxRate: String(r.data.sell).replace('.', ',') }))
         setFxInfo(`MEP venta del ${r.data.date} según ${r.meta.source}: $ ${rate(r.data.sell)}`)
       })
-      .catch((e: Error) => alive && setFxInfo(`No se encontró el MEP de ese día (${e.message}). Cargalo a mano.`))
+      .catch((e: Error) => {
+        if (!alive) return
+        // today's closing MEP is published at the end of the day: use the current one
+        if (f.date === today() && mepNow) {
+          setF((s) => ({ ...s, fxRate: String(mepNow.sell).replace('.', ',') }))
+          setFxInfo(`MEP de este momento según ${mepNow.source}: $ ${rate(mepNow.sell)} (el de cierre de hoy todavía no está publicado)`)
+        } else setFxInfo(`No se encontró el MEP de ese día (${e.message}). Cargalo a mano.`)
+      })
     return () => {
       alive = false
     }
-  }, [f.currency, f.date])
+  }, [f.currency, f.date, mepNow])
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -151,7 +183,12 @@ export default function TxForm({ coins, portfolioId, onDone }: { coins: Coin[]; 
         <>
           <label className={label}>
             <span>Ticker</span>
-            <input value={f.symbol} onChange={(e) => set('symbol', e.target.value)} placeholder="AAPL, GGAL…" className="w-full" required />
+            <input value={f.symbol} onChange={(e) => set('symbol', e.target.value)} placeholder="NVDA, YPFD…" className="w-full" required />
+            {found ? (
+              <span className={`text-[11px] ${found.startsWith('✓') ? 'text-emerald-300' : 'text-amber-300'}`}>{found}</span>
+            ) : (
+              <span className="text-[11px] text-slate-500">CEDEAR: NVDA · YPF en pesos: YPFD (acción argentina) · en Nueva York: YPF (acción EE.UU.)</span>
+            )}
           </label>
           <label className={label}>
             <span>Nombre (opcional)</span>
