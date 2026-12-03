@@ -48,6 +48,8 @@ try {
     const stable = labels.filter((l) => /^(Tether|USDC|Dai) [+\-—\d]/.test(l))
     if (stable.length) throw new Error(`stablecoin shown: ${stable.join(', ')}`)
   }
+  const unlabeled = await page.locator('[role=img][aria-label]').evaluateAll((els) => els.filter((e) => !e.querySelector('span')).length)
+  if (unlabeled > 0) throw new Error(`${unlabeled} tiles too small to show their ticker`)
   await page.getByRole('img', { name: /^Bitcoin [+\-—\d]/ }).hover()
   await page.getByText('Capitalización', { exact: true }).last().waitFor()
   await page.getByRole('button', { name: 'Semana' }).click()
@@ -139,6 +141,8 @@ try {
   await p2.getByRole('button', { name: 'Entrar' }).click()
   await p2.getByRole('heading', { name: 'Mapa de calor' }).waitFor()
   await p2.locator('[role=img][aria-label]').nth(20).waitFor({ timeout: 20000 })
+  const phoneUnlabeled = await p2.locator('[role=img][aria-label]').evaluateAll((els) => els.filter((e) => !e.querySelector('span')).length)
+  if (phoneUnlabeled > 0) throw new Error(`phone: ${phoneUnlabeled} tiles without ticker`)
   const overflow = await p2.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   if (overflow > 0) throw new Error(`horizontal overflow ${overflow}px`)
   await p2.screenshot({ path: 'test-results/phone.png' })

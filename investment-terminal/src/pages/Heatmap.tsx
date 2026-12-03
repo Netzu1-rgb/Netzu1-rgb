@@ -11,6 +11,15 @@ import { ErrorBox, Loading, SourceBadge } from '../components/ui'
 
 type Universe = 'crypto' | 'portfolio'
 type SizeBy = 'cap' | 'volume' | 'exposure'
+type Scale = 'compressed' | 'proportional' | 'equal'
+
+/**
+ * Area = value^exponent. Proportional (1) is the honest one but Bitcoin takes half the map and the small coins
+ * vanish; compressed (0.35) keeps the order of sizes and leaves every top-100 tile big enough to read its label
+ * (measured with real data: smallest tile ≈ 56 px wide at 1100×600, largest ≈ 220 px).
+ */
+const SCALE_EXP: Record<Scale, number> = { compressed: 0.35, proportional: 1, equal: 0 }
+const SCALE_LABEL: Record<Scale, string> = { compressed: 'Comprimido', proportional: 'Proporcional', equal: 'Iguales' }
 
 const SIZE_LABEL: Record<SizeBy, string> = { cap: 'Capitalización', volume: 'Volumen 24 h', exposure: 'Mi exposición' }
 
@@ -52,7 +61,9 @@ export default function Heatmap() {
   const [universe, setUniverseState] = useState<Universe>(() => read('heat.universe', ['crypto', 'portfolio'] as const, 'crypto'))
   const [sizeBy, setSizeBy] = useState<SizeBy>(() => read('heat.size', ['cap', 'volume', 'exposure'] as const, 'cap'))
   const [period, setPeriod] = useState<Period>(() => read('heat.period', ['h1', 'd1', 'd7', 'd30', 'y1', 'since'] as const, 'd1'))
+  const [scale, setScale] = useState<Scale>(() => read('heat.scale', ['compressed', 'proportional', 'equal'] as const, 'compressed'))
   const [count, setCount] = useState(100)
+  const area = (v: number | null | undefined) => (v && v > 0 ? v ** SCALE_EXP[scale] : 0)
   const [noStable, setNoStable] = useState(true)
   const [query, setQuery] = useState('')
   const markets = useLive<Coin[]>('/api/crypto/markets', 90)
@@ -93,7 +104,7 @@ export default function Heatmap() {
         return {
           id: c.id,
           label: c.symbol,
-          size: (sizeBy === 'volume' ? c.volume24hUsd : c.marketCapUsd) ?? 0,
+          size: area(sizeBy === 'volume' ? c.volume24hUsd : c.marketCapUsd),
           color: heatColor(ch, period),
           value: pct(ch),
           detail: money(convert(c.priceUsd), currency),
@@ -121,7 +132,7 @@ export default function Heatmap() {
       byClass.get(name)!.push({
         id: p.key,
         label: p.symbol,
-        size,
+        size: area(size),
         color: heatColor(ch, period),
         value: pct(ch),
         detail: money(convert(p.valueUsd), currency),
@@ -132,7 +143,7 @@ export default function Heatmap() {
     }
     return { groups: [...byClass].map(([name, tiles]) => ({ name, tiles })), hidden: hiddenList }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [universe, markets.value, noStable, count, period, sizeBy, held, positions, coinsById, q, currency, convert])
+  }, [universe, markets.value, noStable, count, period, sizeBy, scale, held, positions, coinsById, q, currency, convert])
 
   function tooltip(t: Tile) {
     const pos = universe === 'crypto' ? held.get(t.id) : positions.find((p) => p.key === t.id)
@@ -174,7 +185,7 @@ export default function Heatmap() {
   const loading = universe === 'crypto' ? !markets.value && !markets.error : false
   const error = universe === 'crypto' ? markets.error : quotes.error
   const empty = groups.every((g) => g.tiles.length === 0)
-  const height = typeof window !== 'undefined' && window.innerWidth < 640 ? 560 : Math.max(480, Math.round(window.innerHeight - 260))
+  const height = typeof window !== 'undefined' && window.innerWidth < 640 ? 920 : Math.max(480, Math.round(window.innerHeight - 260))
 
   return (
     <>
@@ -213,6 +224,15 @@ export default function Heatmap() {
             label: SIZE_LABEL[s],
             disabled: s === 'exposure' && universe !== 'portfolio' ? 'Solo para "Mi cartera".' : undefined,
           }))}
+        />
+        <Seg
+          label="Escala de tamaños"
+          value={scale}
+          onChange={(v) => {
+            setScale(v)
+            save('heat.scale', v)
+          }}
+          options={(['compressed', 'proportional', 'equal'] as const).map((v) => ({ id: v, label: SCALE_LABEL[v] }))}
         />
         {universe === 'crypto' && (
           <>
@@ -256,7 +276,10 @@ export default function Heatmap() {
               <span className="text-amber-300">●</span> en tu cartera
             </span>
           )}
-          <span>Tamaño: {SIZE_LABEL[sizeBy].toLowerCase()}</span>
+          <span>
+            Tamaño: {SIZE_LABEL[sizeBy].toLowerCase()}
+            {scale === 'compressed' ? ' (comprimido: respeta el orden, no la proporción)' : scale === 'equal' ? ' (todos iguales)' : ''}
+          </span>
         </div>
       </div>
       {hidden.length > 0 && <p className="text-xs text-slate-400">Sin cotización, no se dibujan: {hidden.join(', ')}.</p>}

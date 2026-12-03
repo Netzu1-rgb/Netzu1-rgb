@@ -74,7 +74,7 @@ export default function Treemap({ groups, height, tooltip }: { groups: Group[]; 
         const t = l.data.tile!
         const w = l.x1 - l.x0
         const h = l.y1 - l.y0
-        const fs = Math.max(9, Math.min(30, Math.min(w / 4.2, h / 2.6)))
+        const fs = Math.max(8, Math.min(30, Math.min(w / 4.2, h / 2.6)))
         return (
           <div
             key={t.id}
@@ -93,7 +93,7 @@ export default function Treemap({ groups, height, tooltip }: { groups: Group[]; 
               boxShadow: t.held ? 'inset 0 0 0 2px #fbbf24' : undefined,
             }}
           >
-            {w > 26 && h > 16 && (
+            {w > 20 && h > 13 && (
               <span className="max-w-full truncate px-0.5 font-semibold" style={{ fontSize: fs }}>
                 {t.label}
               </span>
