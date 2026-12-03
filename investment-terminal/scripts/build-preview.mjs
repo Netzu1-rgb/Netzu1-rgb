@@ -1,5 +1,6 @@
 // Builds the one-file preview page (for a Claude artifact) with a snapshot of real data taken now.
-// Usage: node scripts/build-preview.mjs <output.html>
+// Usage: node scripts/build-preview.mjs <output.html> [portfolio.json]
+// The optional portfolio file is embedded only in the output page (keep that page private; never commit it).
 import { spawn, execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -7,6 +8,8 @@ import { join } from 'node:path'
 
 const out = process.argv[2]
 if (!out) throw new Error('usage: node scripts/build-preview.mjs <output.html>')
+const portfolioFile = process.argv[3]
+const preload = portfolioFile ? JSON.stringify(JSON.parse(readFileSync(portfolioFile, 'utf8'))).replace(/</g, '\\u003c') : null
 const SNAP = 'src/snapshot/data.json'
 const placeholder = readFileSync(SNAP, 'utf8')
 
@@ -65,11 +68,12 @@ try {
   if (js.length !== 1) throw new Error(`expected one JS file, got ${js}`)
   const css = assets.filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('\n')
   const script = readFileSync(join(dist, 'assets', js[0]), 'utf8').replace(/<\/script/gi, '<\\/script')
-  const page = `<title>Terminal de inversiones</title>
+  const page = `<meta charset="utf-8">
+<title>Terminal de inversiones</title>
 <meta name="robots" content="noindex">
 <style>${css}</style>
 <div id="root"></div>
-<script type="module">${script}</script>
+${preload ? `<script type="application/json" id="preload-portfolio">${preload}</script>\n` : ''}<script type="module">${script}</script>
 `
   writeFileSync(out, page)
   rmSync(dist, { recursive: true })

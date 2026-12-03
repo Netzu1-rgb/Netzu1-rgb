@@ -3,16 +3,28 @@ import { emptyStore, storeSchema, type Store } from './portfolio'
 
 const KEY = 'terminal.portfolio.v1'
 
+/**
+ * Preview build only: a portfolio embedded in the private preview page (never in the repo), used when this
+ * browser has nothing saved, so the preview opens with it without importing a file.
+ */
+function preloaded(): Store | null {
+  if (import.meta.env.VITE_SNAPSHOT !== '1' || typeof document === 'undefined') return null
+  const text = document.getElementById('preload-portfolio')?.textContent
+  if (!text) return null
+  const parsed = parseStore(text)
+  return parsed.ok ? parsed.store : null
+}
+
 export function loadStore(): { store: Store; error: string | null } {
   let raw: string | null = null
   try {
     raw = localStorage.getItem(KEY)
   } catch {
-    return { store: emptyStore(), error: 'El navegador no deja guardar datos (¿modo incógnito?). Lo que cargues se pierde al cerrar.' }
+    return { store: preloaded() ?? emptyStore(), error: 'El navegador no deja guardar datos (¿modo incógnito?). Lo que cargues se pierde al cerrar.' }
   }
-  if (!raw) return { store: emptyStore(), error: null }
+  if (!raw) return { store: preloaded() ?? emptyStore(), error: null }
   const parsed = parseStore(raw)
-  if (parsed.ok) return { store: parsed.store, error: null }
+  if (parsed.ok) return { store: parsed.store.transactions.length === 0 ? (preloaded() ?? parsed.store) : parsed.store, error: null }
   return { store: emptyStore(), error: `Los datos guardados no son válidos (${parsed.error}). No se borraron: importá tu último archivo.` }
 }
 
