@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Meta } from '../../api/_lib/http'
 import { when } from '../lib/format'
+import { IS_SNAPSHOT } from '../lib/api'
 
 const FRESHNESS: Record<Meta['freshness'], { label: string; cls: string }> = {
   realtime: { label: 'En vivo', cls: 'bg-emerald-500/15 text-emerald-300' },
@@ -11,7 +12,7 @@ const FRESHNESS: Record<Meta['freshness'], { label: string; cls: string }> = {
 
 /** Every number on screen carries this: source, how fresh, when. */
 export function SourceBadge({ meta, receivedAt, stale }: { meta: Meta; receivedAt?: number | null; stale?: boolean }) {
-  const f = FRESHNESS[meta.freshness]
+  const f = IS_SNAPSHOT ? { label: 'Foto, no en vivo', cls: 'bg-amber-500/15 text-amber-300' } : FRESHNESS[meta.freshness]
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400" title={meta.note}>
       <span className={`rounded px-1.5 py-0.5 font-medium ${f.cls}`}>{f.label}</span>
@@ -22,7 +23,7 @@ export function SourceBadge({ meta, receivedAt, stale }: { meta: Meta; receivedA
         </a>
       </span>
       {meta.dataAt && <span>· dato del {when(meta.dataAt)}</span>}
-      {receivedAt && <span>· actualizado {when(new Date(receivedAt).toISOString())}</span>}
+      {receivedAt && !IS_SNAPSHOT && <span>· actualizado {when(new Date(receivedAt).toISOString())}</span>}
       {meta.currency && <span>· {meta.currency}</span>}
       {stale && <span className="text-amber-300">· no se pudo actualizar, se muestra el último dato</span>}
     </div>

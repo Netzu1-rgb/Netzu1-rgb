@@ -11,6 +11,7 @@ import Crypto from './pages/Crypto'
 import Dollar from './pages/Dollar'
 import Portfolio from './pages/Portfolio'
 import { Loading } from './components/ui'
+import { DialogProvider } from './components/Dialog'
 
 type Auth = { state: 'loading' } | { state: 'out'; configError: string | null } | { state: 'in' }
 
@@ -35,6 +36,7 @@ export default function App() {
   return (
     <SettingsProvider>
       <PortfolioProvider>
+        <DialogProvider>
         <Routes>
           <Route element={<Layout onLogout={() => setAuth({ state: 'out', configError: null })} />}>
             <Route index element={<Heatmap />} />
@@ -45,6 +47,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
+        </DialogProvider>
       </PortfolioProvider>
     </SettingsProvider>
   )

@@ -1,6 +1,7 @@
+import iconUrl from '../assets/icon.svg'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { api } from '../lib/api'
+import { api, IS_SNAPSHOT } from '../lib/api'
 import { rate as fmtRate, when } from '../lib/format'
 import { FX_CHOICES, useSettings } from '../lib/settings'
 
@@ -29,7 +30,7 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
         className={`fixed inset-y-0 left-0 z-30 w-52 shrink-0 border-r border-line bg-panel transition-transform md:static md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-          <img src="/icon.svg" alt="" className="h-7 w-7" />
+          <img src={iconUrl} alt="" className="h-7 w-7" />
           <span className="text-sm font-semibold">Terminal</span>
         </div>
         <nav className="space-y-0.5 p-2">
@@ -49,7 +50,7 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
           ))}
         </nav>
         <div className="absolute bottom-0 w-full border-t border-line p-2">
-          <button onClick={logout} className="w-full rounded-md px-3 py-2 text-left text-sm text-slate-400 hover:bg-panel-2">
+          <button onClick={logout} hidden={IS_SNAPSHOT} className="w-full rounded-md px-3 py-2 text-left text-sm text-slate-400 hover:bg-panel-2">
             Salir
           </button>
         </div>
@@ -81,6 +82,11 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
             </span>
           </div>
         </header>
+        {IS_SNAPSHOT && (
+          <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-100">
+            Vista previa · datos reales tomados el {when(import.meta.env.VITE_SNAPSHOT_AT)} · no se actualizan (la app publicada los trae en vivo)
+          </div>
+        )}
         <main className="mx-auto max-w-7xl space-y-4 p-4">
           <Outlet />
         </main>

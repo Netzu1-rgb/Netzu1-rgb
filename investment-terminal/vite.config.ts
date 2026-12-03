@@ -49,6 +49,8 @@ export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''))
   return {
     plugins: [react(), tailwindcss(), devApi()],
+    // preview build (scripts/build-preview.mjs): one JS file, so it can be inlined into a single page
+    build: process.env.VITE_SNAPSHOT === '1' ? { assetsInlineLimit: 100_000, rollupOptions: { output: { inlineDynamicImports: true } } } : undefined,
     test: { include: ['tests/**/*.test.ts'] },
   }
 })

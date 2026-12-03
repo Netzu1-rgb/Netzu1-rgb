@@ -10,7 +10,17 @@ export class ApiError extends Error {
   }
 }
 
+export const IS_SNAPSHOT = import.meta.env.VITE_SNAPSHOT === '1'
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  if (IS_SNAPSHOT) {
+    const { snapshotApi } = await import('./snapshot')
+    try {
+      return (await snapshotApi(path)) as T
+    } catch (err) {
+      throw new ApiError(0, err instanceof Error ? err.message : 'Error')
+    }
+  }
   let res: Response
   try {
     res = await fetch(path, { credentials: 'same-origin', ...init })

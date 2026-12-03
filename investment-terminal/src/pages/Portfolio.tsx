@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import type { Coin } from '../../api/_lib/sources'
-import { useLive } from '../lib/api'
+import { IS_SNAPSHOT, useLive } from '../lib/api'
 import { changeClass, money, pct, qty, rate, when } from '../lib/format'
 import { ASSET_CLASSES } from '../lib/portfolio'
 import { useConvert } from '../lib/settings'
@@ -8,6 +8,7 @@ import { exportFileName, parseStore } from '../lib/storage'
 import { usePortfolio } from '../lib/store'
 import { usePositions } from '../lib/usePositions'
 import TxForm from '../components/TxForm'
+import { useDialog } from '../components/Dialog'
 import { ErrorBox, Panel, SourceBadge, Stat, WarnBox } from '../components/ui'
 
 export default function Portfolio() {
@@ -16,6 +17,7 @@ export default function Portfolio() {
   const [adding, setAdding] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const dialog = useDialog()
   const markets = useLive<Coin[]>(adding ? '/api/crypto/markets' : null, 600)
   const { positions, issues, totals: t, quotes, txs } = usePositions(scope)
   const { currency, convert } = useConvert()
@@ -44,11 +46,11 @@ export default function Portfolio() {
     const parsed = parseStore(await file.text())
     if (!parsed.ok) return setImportError(`No se importó: ${parsed.error}.`)
     const msg = `Esto reemplaza lo que hay en este navegador (${store.transactions.length} operaciones) por el archivo (${parsed.store.transactions.length} operaciones). ¿Seguir?`
-    if (store.transactions.length === 0 || window.confirm(msg)) replace(parsed.store)
+    if (store.transactions.length === 0 || (await dialog.confirm(msg))) replace(parsed.store)
   }
 
-  function newPortfolio() {
-    const name = window.prompt('Nombre de la nueva cartera')?.trim()
+  async function newPortfolio() {
+    const name = (await dialog.prompt('Nombre de la nueva cartera'))?.trim()
     if (name) setScope(addPortfolio(name.slice(0, 60)))
   }
 
@@ -81,7 +83,7 @@ export default function Portfolio() {
             Tu cartera se guarda solo en este navegador.{' '}
             {store.lastExportAt ? `Última copia: ${when(store.lastExportAt)}${daysSinceExport !== null && daysSinceExport > 7 ? ` (hace ${daysSinceExport} días)` : ''}.` : 'Todavía no hiciste ninguna copia.'}
           </span>
-          <button className="btn" onClick={exportFile} disabled={store.transactions.length === 0}>
+          <button className="btn" onClick={exportFile} disabled={store.transactions.length === 0 || IS_SNAPSHOT} title={IS_SNAPSHOT ? 'En la vista previa no se pueden bajar archivos; en la app publicada sí.' : undefined}>
             Exportar archivo
           </button>
           <button className="btn" onClick={() => fileInput.current?.click()}>
@@ -208,7 +210,7 @@ export default function Portfolio() {
                       <td>
                         <button
                           className="text-xs text-slate-400 hover:text-red-300"
-                          onClick={() => window.confirm(`¿Borrar la ${x.side === 'buy' ? 'compra' : 'venta'} de ${qty(x.quantity)} ${x.symbol} del ${when(x.date)}?`) && removeTx(x.id)}
+                          onClick={async () => (await dialog.confirm(`¿Borrar la ${x.side === 'buy' ? 'compra' : 'venta'} de ${qty(x.quantity)} ${x.symbol} del ${when(x.date)}?`)) && removeTx(x.id)}
                         >
                           Borrar
                         </button>

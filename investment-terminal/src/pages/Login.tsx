@@ -1,3 +1,4 @@
+import iconUrl from '../assets/icon.svg'
 import { useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { ErrorBox } from '../components/ui'
@@ -24,7 +25,7 @@ export default function Login({ configError, onDone }: { configError: string | n
     <main className="flex min-h-dvh items-center justify-center px-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-lg border border-line bg-panel p-6">
         <div className="flex items-center gap-3">
-          <img src="/icon.svg" alt="" className="h-9 w-9" />
+          <img src={iconUrl} alt="" className="h-9 w-9" />
           <div>
             <h1 className="font-semibold">Terminal de inversiones</h1>
             <p className="text-xs text-slate-400">Uso personal</p>
