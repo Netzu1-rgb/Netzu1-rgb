@@ -1,7 +1,7 @@
 // Preview build only (VITE_SNAPSHOT=1): answers the /api calls from a saved copy of real responses, because the
 // preview page cannot reach the data sources. Never used by the published app.
 import type { Envelope } from '../../api/_lib/http'
-import type { Coin, Quote } from '../../api/_lib/sources'
+import type { Coin, Fund, Quote } from '../../api/_lib/sources'
 import data from '../snapshot/data.json'
 
 interface Snapshot {
@@ -11,6 +11,7 @@ interface Snapshot {
   fx: Envelope<unknown>
   mep: { fecha: string; venta: number }[]
   quotes: { at: string | null; rows: Quote[] }
+  funds: Fund[]
 }
 const snap = data as unknown as Snapshot
 export const SNAPSHOT_AT = snap.takenAt
@@ -28,6 +29,13 @@ export async function snapshotApi(path: string): Promise<unknown> {
     case '/api/crypto/markets': {
       const ids = url.searchParams.get('ids')?.split(',')
       return ids ? { ...snap.markets, data: snap.markets.data.filter((c) => ids.includes(c.id)) } : snap.markets
+    }
+    case '/api/fci': {
+      const meta = { source: 'ArgentinaDatos (datos de CAFCI)', sourceUrl: 'https://argentinadatos.com/', fetchedAt: snap.takenAt, dataAt: snap.funds.map((f) => f.date).sort().at(-1) ?? null, freshness: 'close', currency: 'ARS' }
+      const names = url.searchParams.get('names')
+      if (names === null) return { data: snap.funds.map((f) => ({ name: f.name, category: f.category })), meta }
+      const want = names.split('|')
+      return { data: Object.fromEntries(snap.funds.filter((f) => want.includes(f.name)).map((f) => [f.name, f])), meta }
     }
     case '/api/quotes': {
       const keys = (url.searchParams.get('keys') ?? '').split(',')

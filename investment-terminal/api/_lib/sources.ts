@@ -373,3 +373,68 @@ export async function quotes(keys: string[]): Promise<Envelope<Record<string, Qu
     },
   }
 }
+
+// ---------- FCI (ArgentinaDatos, from CAFCI) ----------
+// vcp is the value of 1000 cuotapartes in pesos (checked against Balanz: Balanz Institucional A, vcp 127440.8
+// → $ 127,44 per cuotaparte). Daily close, published the next business day.
+
+const FCI_CATEGORIES = ['mercadoDinero', 'rentaFija', 'rentaVariable', 'rentaMixta', 'otros'] as const
+const fciRow = z.object({ fondo: z.string(), fecha: z.string().nullable().optional(), vcp: num.nullable().optional(), horizonte: z.string().nullable().optional() })
+
+export interface Fund {
+  name: string
+  category: (typeof FCI_CATEGORIES)[number]
+  date: string
+  /** pesos per cuotaparte */
+  price: number
+}
+
+export function parseFci(raw: unknown, category: Fund['category']): Fund[] {
+  const out: Fund[] = []
+  for (const row of z.array(z.unknown()).parse(raw)) {
+    const r = fciRow.safeParse(row)
+    if (!r.success || !r.data.vcp || r.data.vcp <= 0 || !r.data.fecha) continue
+    out.push({ name: r.data.fondo.trim(), category, date: r.data.fecha, price: r.data.vcp / 1000 })
+  }
+  return out
+}
+
+export async function allFunds(): Promise<Fund[]> {
+  const lists = await Promise.all(
+    FCI_CATEGORIES.map((c) =>
+      cached(`fci:${c}`, 3600, async () => parseFci(await fetchJson('ArgentinaDatos', `https://api.argentinadatos.com/v1/finanzas/fci/${c}/ultimo`), c)),
+    ),
+  )
+  return lists.flat()
+}
+
+function fciMeta(funds: Fund[]): Envelope<unknown>['meta'] {
+  return {
+    source: 'ArgentinaDatos (datos de CAFCI)',
+    sourceUrl: 'https://argentinadatos.com/',
+    fetchedAt: new Date().toISOString(),
+    dataAt: funds.map((f) => f.date).sort().at(-1) ?? null,
+    freshness: 'close',
+    currency: 'ARS',
+    note: 'Valor de cuotaparte de cierre; se publica al día hábil siguiente.',
+  }
+}
+
+/** Funds by exact name. Funds that stopped reporting (last date older than 10 days) are left out. */
+export async function fundsByName(names: string[]): Promise<Envelope<Record<string, Fund>>> {
+  const funds = await allFunds()
+  const newest = funds.map((f) => f.date).sort().at(-1) ?? ''
+  const cutoff = new Date(Date.parse(newest) - 10 * 86_400_000).toISOString().slice(0, 10)
+  const data: Record<string, Fund> = {}
+  for (const f of funds) if (names.includes(f.name) && f.date >= cutoff) data[f.name] = f
+  return { data, meta: fciMeta(Object.values(data)) }
+}
+
+/** Names of the funds that reported in the last 10 days, for the picker. */
+export async function fundNames(): Promise<Envelope<{ name: string; category: string }[]>> {
+  const funds = await allFunds()
+  const newest = funds.map((f) => f.date).sort().at(-1) ?? ''
+  const cutoff = new Date(Date.parse(newest) - 10 * 86_400_000).toISOString().slice(0, 10)
+  const live = funds.filter((f) => f.date >= cutoff)
+  return { data: live.map((f) => ({ name: f.name, category: f.category })).sort((a, b) => a.name.localeCompare(b.name)), meta: fciMeta(live) }
+}

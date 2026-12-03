@@ -19,7 +19,7 @@ export default function Portfolio() {
   const fileInput = useRef<HTMLInputElement>(null)
   const dialog = useDialog()
   const markets = useLive<Coin[]>(adding ? '/api/crypto/markets' : null, 600)
-  const { positions, issues, totals: t, quotes, stocks, mep, txs } = usePositions(scope)
+  const { positions, issues, totals: t, quotes, stocks, funds, mep, txs } = usePositions(scope)
   const { currency, convert } = useConvert()
   const open = positions.filter((p) => p.quantity > 0).sort((a, b) => (b.valueUsd ?? b.costUsd) - (a.valueUsd ?? a.costUsd))
   const closed = positions.filter((p) => p.quantity === 0)
@@ -121,11 +121,13 @@ export default function Portfolio() {
       <Panel title="Posiciones" right={quotes.value ? <SourceBadge meta={quotes.value.meta} receivedAt={quotes.receivedAt} stale={!!quotes.error} /> : undefined}>
         {quotes.error && !quotes.value && <ErrorBox>Precios cripto: {quotes.error}</ErrorBox>}
         {stocks.error && !stocks.value && <ErrorBox>Precios de acciones y CEDEARs: {stocks.error}</ErrorBox>}
-        {stocks.value && (
+        {funds.error && !funds.value && <ErrorBox>Valor de los FCI: {funds.error}</ErrorBox>}
+        {(stocks.value || funds.value) && (
           <div className="mb-3 space-y-1">
-            <SourceBadge meta={stocks.value.meta} receivedAt={stocks.receivedAt} stale={!!stocks.error} />
+            {stocks.value && <SourceBadge meta={stocks.value.meta} receivedAt={stocks.receivedAt} stale={!!stocks.error} />}
+            {funds.value && <SourceBadge meta={funds.value.meta} receivedAt={funds.receivedAt} stale={!!funds.error} />}
             <p className="text-[11px] text-slate-500">
-              CEDEARs y acciones argentinas cotizan en pesos: se pasan a dólares con el MEP de hoy{mep ? ` ($ ${rate(mep.sell)})` : ' (cargando…)'}.
+              CEDEARs, acciones argentinas y FCI cotizan en pesos: se pasan a dólares con el MEP de hoy{mep ? ` ($ ${rate(mep.sell)})` : ' (cargando…)'}.
             </p>
           </div>
         )}
@@ -158,7 +160,7 @@ export default function Portfolio() {
                     </td>
                     <td>{qty(p.quantity)}</td>
                     <td>{money(convert(p.avgCostUsd), currency)}</td>
-                    <td>{p.priceUsd !== null ? money(convert(p.priceUsd), currency) : <span className="text-slate-500" title="Sin precio en las fuentes actuales: revisá el ticker y el tipo de activo (CEDEAR, acción argentina, acción EE.UU.). Los FCI todavía no tienen fuente.">sin cotización</span>}</td>
+                    <td>{p.priceUsd !== null ? money(convert(p.priceUsd), currency) : <span className="text-slate-500" title="Sin precio en las fuentes actuales: revisá el ticker y el tipo de activo (CEDEAR, acción argentina, acción EE.UU.). Para un FCI, elegí el fondo de la lista de CAFCI al cargarlo.">sin cotización</span>}</td>
                     <td>{money(convert(p.valueUsd), currency)}</td>
                     <td className={changeClass(p.unrealizedUsd)}>{money(convert(p.unrealizedUsd), currency)}</td>
                     <td className={changeClass(p.unrealizedPct)}>{pct(p.unrealizedPct)}</td>

@@ -29,3 +29,16 @@ describe('data912', () => {
     expect(QUOTE_KEY.test('cedear:NV DA')).toBe(false)
   })
 })
+
+import { parseFci } from '../api/_lib/sources'
+describe('FCI (ArgentinaDatos)', () => {
+  it('turns vcp (per 1000 cuotapartes) into pesos per cuotaparte', () => {
+    const funds = parseFci(JSON.parse(readFileSync(new URL('./fixtures/argentinadatos-fci.json', import.meta.url), 'utf8')), 'rentaFija')
+    expect(funds.length).toBeGreaterThan(10)
+    expect(funds.every((f) => f.price > 0)).toBe(true)
+    expect(parseFci([{ fondo: 'X', fecha: '2026-12-01', vcp: 127440.815 }], 'rentaFija')[0].price).toBeCloseTo(127.440815)
+  })
+  it('skips funds without value', () => {
+    expect(parseFci([{ fondo: 'X', fecha: '2026-12-01', vcp: 0 }, { fondo: 'Y', fecha: null, vcp: 5 }], 'otros')).toEqual([])
+  })
+})

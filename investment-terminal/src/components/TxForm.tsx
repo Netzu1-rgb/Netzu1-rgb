@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Coin, Quote } from '../../api/_lib/sources'
+import { useLive } from '../lib/api'
 import { quoteKey } from '../lib/usePositions'
 import type { Envelope } from '../../api/_lib/http'
 import { api } from '../lib/api'
@@ -40,6 +41,7 @@ export default function TxForm({ coins, portfolioId, onDone }: { coins: Coin[]; 
     side: 'buy' as 'buy' | 'sell',
     assetClass: 'crypto' as AssetClass,
     coinQuery: '',
+    fciName: '',
     symbol: '',
     name: '',
     quantity: '',
@@ -74,6 +76,9 @@ export default function TxForm({ coins, portfolioId, onDone }: { coins: Coin[]; 
       window.clearTimeout(id)
     }
   }, [f.symbol, f.assetClass])
+
+  const funds = useLive<{ name: string; category: string }[]>(f.assetClass === 'fci' ? '/api/fci' : null, 3600)
+  const fundOk = funds.value?.data.some((x) => x.name === f.fciName) ?? false
 
   const coin = useMemo(() => coins.find((c) => `${c.name} (${c.symbol})` === f.coinQuery) ?? null, [coins, f.coinQuery])
 
@@ -113,7 +118,8 @@ export default function TxForm({ coins, portfolioId, onDone }: { coins: Coin[]; 
       side: f.side,
       assetClass: f.assetClass,
       symbol: isCrypto ? coin!.symbol : f.symbol.trim().toUpperCase(),
-      name: isCrypto ? coin!.name : f.name.trim() || undefined,
+      name: isCrypto ? coin!.name : f.name.trim() || (f.assetClass === 'fci' && fundOk ? f.fciName : undefined),
+      fciName: f.assetClass === 'fci' && fundOk ? f.fciName : undefined,
       coingeckoId: isCrypto ? coin!.id : undefined,
       quantity: parseNumber(f.quantity),
       price: parseNumber(f.price),
@@ -181,6 +187,20 @@ export default function TxForm({ coins, portfolioId, onDone }: { coins: Coin[]; 
         </label>
       ) : (
         <>
+          {f.assetClass === 'fci' && (
+            <label className={`${label} col-span-2 md:col-span-4`}>
+              <span>Fondo (lista diaria de CAFCI)</span>
+              <input list="fci-list" value={f.fciName} onChange={(e) => set('fciName', e.target.value)} placeholder="Ej.: Balanz Institucional - Clase A" className="w-full" />
+              <datalist id="fci-list">
+                {(funds.value?.data ?? []).map((x) => (
+                  <option key={x.name} value={x.name} />
+                ))}
+              </datalist>
+              <span className={`text-[11px] ${fundOk ? 'text-emerald-300' : 'text-slate-500'}`}>
+                {fundOk ? '✓ fondo encontrado: se valoriza con su cuotaparte diaria' : funds.error ? `No se pudo cargar la lista: ${funds.error}` : 'Elegí el nombre exacto; si no lo elegís, queda sin cotización.'}
+              </span>
+            </label>
+          )}
           <label className={label}>
             <span>Ticker</span>
             <input value={f.symbol} onChange={(e) => set('symbol', e.target.value)} placeholder="NVDA, YPFD…" className="w-full" required />

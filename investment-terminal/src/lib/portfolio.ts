@@ -27,6 +27,8 @@ export const txSchema = z
     symbol: z.string().trim().min(1).max(20),
     name: z.string().max(120).optional(),
     coingeckoId: z.string().regex(/^[a-z0-9-]{1,80}$/).optional(),
+    /** FCI: exact fund name as published by CAFCI, for its daily cuotaparte */
+    fciName: z.string().trim().min(1).max(120).optional(),
     quantity: positive,
     price: z.number().finite().nonnegative(),
     fee: z.number().finite().nonnegative(),
@@ -68,6 +70,7 @@ export interface Position {
   symbol: string
   name: string
   coingeckoId?: string
+  fciName?: string
   quantity: number
   /** remaining cost (FIFO), fees included */
   costUsd: number
@@ -98,7 +101,7 @@ export function computePositions(txs: Tx[], prices: Record<string, number | unde
   for (const { t } of ordered) {
     const key = `${t.portfolioId}|${assetKey(t)}`
     if (!pos.has(key))
-      pos.set(key, { key, portfolioId: t.portfolioId, assetClass: t.assetClass, symbol: t.symbol.toUpperCase(), name: t.name ?? t.symbol, coingeckoId: t.coingeckoId, realizedUsd: 0, brokers: [], firstDate: t.date })
+      pos.set(key, { key, portfolioId: t.portfolioId, assetClass: t.assetClass, symbol: t.symbol.toUpperCase(), name: t.name ?? t.fciName ?? t.symbol, coingeckoId: t.coingeckoId, fciName: t.fciName, realizedUsd: 0, brokers: [], firstDate: t.date })
     const p = pos.get(key)!
     if (t.broker && !p.brokers.includes(t.broker)) p.brokers.push(t.broker)
     const queue = lots.get(key) ?? []

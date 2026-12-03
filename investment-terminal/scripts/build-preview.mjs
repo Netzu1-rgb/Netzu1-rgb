@@ -48,8 +48,11 @@ try {
     for (const x of await r.json())
       if (x.c > 0) rows.push({ market, symbol: String(x.symbol).toUpperCase(), price: x.c, currency, changePct: x.pct_change ?? null, volume: null })
   }
+  const names = (await get('/api/fci')).data.map((f) => f.name)
+  const fundRows = []
+  for (let i = 0; i < names.length; i += 30) fundRows.push(...Object.values((await get('/api/fci?names=' + encodeURIComponent(names.slice(i, i + 30).join('|')))).data))
   const takenAt = new Date().toISOString()
-  writeFileSync(SNAP, JSON.stringify({ takenAt, markets, global, fx, mep, quotes: { at: quotesAt, rows } }))
+  writeFileSync(SNAP, JSON.stringify({ takenAt, markets, global, fx, mep, quotes: { at: quotesAt, rows }, funds: fundRows }))
   server.kill()
 
   const dist = mkdtempSync(join(tmpdir(), 'preview-'))
