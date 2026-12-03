@@ -9,6 +9,7 @@ import { trendBucket } from '../lib/stats'
 import { useTrends } from '../lib/useTrends'
 import { useConvert } from '../lib/settings'
 import { usePositions } from '../lib/usePositions'
+import { usePortfolio } from '../lib/store'
 import Treemap, { type Group, type Tile } from '../components/Treemap'
 import { ErrorBox, Loading, SourceBadge } from '../components/ui'
 
@@ -62,13 +63,22 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
 }
 
 export default function Heatmap() {
-  const [universe, setUniverseState] = useState<Universe>(() => read('heat.universe', ['crypto', 'portfolio'] as const, 'crypto'))
-  const [sizeBy, setSizeBy] = useState<SizeBy>(() => read('heat.size', ['cap', 'volume', 'exposure'] as const, 'cap'))
+  const { store } = usePortfolio()
+  // with a portfolio loaded, the map opens on it (unless the user chose otherwise before)
+  const [universe, setUniverseState] = useState<Universe>(() => read('heat.universe', ['crypto', 'portfolio'] as const, store.transactions.length ? 'portfolio' : 'crypto'))
+  const [sizeBy, setSizeBy] = useState<SizeBy>(() => read('heat.size', ['cap', 'volume', 'exposure'] as const, universe === 'portfolio' ? 'exposure' : 'cap'))
   const [period, setPeriod] = useState<Period>(() => read('heat.period', ['h1', 'd1', 'd7', 'd30', 'y1', 'since'] as const, 'd1'))
   const [scale, setScale] = useState<Scale>(() => read('heat.scale', ['compressed', 'proportional', 'equal'] as const, 'compressed'))
   const [count, setCount] = useState(100)
   const area = (v: number | null | undefined) => (v && v > 0 ? v ** SCALE_EXP[scale] : 0)
   const [noStable, setNoStable] = useState(true)
+  const [onlyBinance, setOnlyBinanceState] = useState(() => read('heat.binance', ['1', '0'] as const, '1') === '1')
+  const setOnlyBinance = (v: boolean) => {
+    setOnlyBinanceState(v)
+    save('heat.binance', v ? '1' : '0')
+  }
+  const [more, setMore] = useState(false)
+  const touch = typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
   const [query, setQuery] = useState('')
   const [show, setShow] = useState<Show>(() => read('heat.show', ['all', 'up', 'down', 'trend'] as const, 'all'))
   const markets = useLive<Coin[]>('/api/crypto/markets', 90)
@@ -114,7 +124,10 @@ export default function Heatmap() {
 
   const { groups, hidden } = useMemo((): { groups: Group[]; hidden: string[] } => {
     if (universe === 'crypto') {
-      const list = (markets.value?.data ?? []).filter((c) => !(noStable && c.stable)).slice(0, count).filter((c) => keep(coinChange(c, period)))
+      const list = (markets.value?.data ?? [])
+        .filter((c) => !(noStable && c.stable) && !(onlyBinance && c.onBinance === false))
+        .slice(0, count)
+        .filter((c) => keep(coinChange(c, period)))
       const tiles: Tile[] = list.map((c) => {
         const ch = coinChange(c, period)
         const pos = held.get(c.id)
@@ -163,7 +176,7 @@ export default function Heatmap() {
     }
     return { groups: [...byClass].map(([name, tiles]) => ({ name, tiles })), hidden: hiddenList }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [universe, markets.value, noStable, count, period, sizeBy, scale, held, positions, coinsById, stockChanges, q, currency, convert, show, trends])
+  }, [universe, markets.value, noStable, count, period, sizeBy, scale, held, positions, coinsById, stockChanges, q, currency, convert, show, trends, onlyBinance])
 
   function tooltip(t: Tile) {
     const pos = universe === 'crypto' ? held.get(t.id) : positions.find((p) => p.key === t.id)
@@ -180,6 +193,7 @@ export default function Heatmap() {
           <span className="font-semibold text-slate-100">{t.label}</span>
           <span className="truncate text-slate-400">{coin?.name ?? pos?.name}</span>
         </div>
+        {coin && row('Binance', coin.binancePair ?? (coin.onBinance === false ? 'no cotiza' : '—'), coin.binancePair ? 'text-amber-300' : 'text-slate-500')}
         {coin && row('Precio', money(convert(coin.priceUsd), currency))}
         {PERIODS.filter((p) => p.id !== 'q' && p.id !== 'since').map((p) => {
           const v = coinChange(coin, p.id)
@@ -200,6 +214,7 @@ export default function Heatmap() {
             {row('Peso en cartera', pos.valueUsd !== null && tot.valueUsd > 0 ? pct((pos.valueUsd / tot.valueUsd) * 100, 1).replace('+', '') : '—')}
           </div>
         )}
+        <div className="border-t border-line pt-1.5 text-[11px] text-sky-300">{touch ? 'Tocá de nuevo para ver la ficha →' : 'Clic para ver la ficha →'}</div>
       </div>
     )
   }
@@ -236,28 +251,6 @@ export default function Heatmap() {
           }))}
         />
         <Seg
-          label="Tamaño"
-          value={sizeBy}
-          onChange={(s) => {
-            setSizeBy(s)
-            save('heat.size', s)
-          }}
-          options={(['cap', 'volume', 'exposure'] as const).map((s) => ({
-            id: s,
-            label: SIZE_LABEL[s],
-            disabled: s === 'exposure' && universe !== 'portfolio' ? 'Solo para "Mi cartera".' : undefined,
-          }))}
-        />
-        <Seg
-          label="Escala de tamaños"
-          value={scale}
-          onChange={(v) => {
-            setScale(v)
-            save('heat.scale', v)
-          }}
-          options={(['compressed', 'proportional', 'equal'] as const).map((v) => ({ id: v, label: SCALE_LABEL[v] }))}
-        />
-        <Seg
           label="Mostrar"
           value={show}
           onChange={(v) => {
@@ -284,9 +277,42 @@ export default function Heatmap() {
               <input type="checkbox" checked={noStable} onChange={(e) => setNoStable(e.target.checked)} className="!p-0" />
               Sin stablecoins
             </label>
+            <label className="flex items-center gap-1.5 text-xs text-slate-300" title="Solo las que se compran en Binance contra USDT">
+              <input type="checkbox" checked={onlyBinance} onChange={(e) => setOnlyBinance(e.target.checked)} className="!p-0" />
+              Solo las de Binance
+            </label>
           </>
         )}
+        <button className="text-xs text-slate-400 underline decoration-dotted hover:text-slate-200" onClick={() => setMore((m) => !m)} aria-expanded={more}>
+          {more ? 'Menos opciones' : 'Más opciones'}
+        </button>
       </div>
+      {more && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Seg
+            label="Tamaño"
+            value={sizeBy}
+            onChange={(s) => {
+              setSizeBy(s)
+              save('heat.size', s)
+            }}
+            options={(['cap', 'volume', 'exposure'] as const).map((s) => ({
+              id: s,
+              label: SIZE_LABEL[s],
+              disabled: s === 'exposure' && universe !== 'portfolio' ? 'Solo para "Mi cartera".' : undefined,
+            }))}
+          />
+          <Seg
+            label="Escala de tamaños"
+            value={scale}
+            onChange={(v) => {
+              setScale(v)
+              save('heat.scale', v)
+            }}
+            options={(['compressed', 'proportional', 'equal'] as const).map((v) => ({ id: v, label: SCALE_LABEL[v] }))}
+          />
+        </div>
+      )}
 
       {error && <ErrorBox>{error}</ErrorBox>}
       {loading ? (

@@ -14,11 +14,13 @@ export default function Crypto() {
   const global = useLive<CryptoGlobal>('/api/crypto/global', 300)
   const { currency, convert } = useConvert()
   const [query, setQuery] = useState('')
+  const [onlyBinance, setOnlyBinance] = useState(true)
+  const binanceKnown = (markets.value?.data ?? []).some((c) => c.onBinance !== null)
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'rank', desc: false })
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const list = (markets.value?.data ?? []).filter((c) => !q || c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q))
+    const list = (markets.value?.data ?? []).filter((c) => (!onlyBinance || c.onBinance !== false) && (!q || c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q)))
     const val = (c: Coin): number | null =>
       sort.key === 'rank' ? c.rank : sort.key === 'volume' ? c.volume24hUsd : c.change[sort.key]
     return [...list].sort((a, b) => {
@@ -28,7 +30,7 @@ export default function Crypto() {
       if (y === null) return -1
       return sort.desc ? y - x : x - y
     })
-  }, [markets.value, query, sort])
+  }, [markets.value, query, sort, onlyBinance])
 
   const th = (key: SortKey, label: string) => (
     <th>
@@ -54,10 +56,20 @@ export default function Crypto() {
 
       <Panel
         title="Mercado (top 250 por capitalización)"
-        right={<input placeholder="Buscar BTC, Solana…" value={query} onChange={(e) => setQuery(e.target.value)} className="w-48" />}
+        right={
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-1.5 text-xs text-slate-300" title="Muestra solo las que se pueden comprar en Binance contra USDT">
+              <input type="checkbox" checked={onlyBinance} onChange={(e) => setOnlyBinance(e.target.checked)} className="!p-0" disabled={!binanceKnown} />
+              Solo las de Binance
+            </label>
+            <input placeholder="Buscar BTC, Solana…" value={query} onChange={(e) => setQuery(e.target.value)} className="w-48" />
+          </div>
+        }
       >
         {markets.value && <div className="mb-3"><SourceBadge meta={markets.value.meta} receivedAt={markets.receivedAt} stale={!!markets.error} /></div>}
         {markets.error && !markets.value && <ErrorBox>{markets.error}</ErrorBox>}
+        {markets.value && !binanceKnown && <p className="mb-2 text-xs text-amber-200">No se pudo cargar la lista de Binance: se muestran todas.</p>}
+        {markets.value && binanceKnown && onlyBinance && <p className="mb-2 text-xs text-slate-400">{rows.length} de las 250 más grandes se compran en Binance (par contra USDT). Las otras cotizan en otros exchanges o son fondos tokenizados.</p>}
         {!markets.value && !markets.error && <Loading />}
         {markets.value && (
           <div className="overflow-x-auto">
@@ -87,6 +99,7 @@ export default function Crypto() {
                           <span className="font-medium text-sky-300">{c.symbol}</span>
                           <span className="max-w-40 truncate text-slate-400">{c.name}</span>
                         </Link>
+                        {c.binancePair && <span className="rounded bg-amber-400/10 px-1 text-[10px] text-amber-300">{c.binancePair}</span>}
                       </div>
                     </td>
                     <td className="font-mono">{money(convert(c.priceUsd), currency)}</td>

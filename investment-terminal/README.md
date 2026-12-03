@@ -62,6 +62,7 @@ npm run build
 | ArgentinaDatos (CAFCI) | cuotaparte de FCI | sin publicar | 1 h (lista: 6 h) |
 | data912 (historial) | cierres diarios para la ficha | sin publicar (no oficial) | 3 h |
 | Wikidata + Wikipedia | descripción (empresa buscada por su ticker en su bolsa; si no, por nombre y se avisa) | uso razonable | 7 días |
+| Binance (data-api.binance.vision) | qué cripto se compran en Binance y su par (BTC/USDT) | público | 6 h |
 
 Con la app abierta, cripto se refresca cada 90 s y el dólar cada 5 min, solo con la pestaña visible.
 

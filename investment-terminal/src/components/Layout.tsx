@@ -57,9 +57,29 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
         </div>
       </aside>
       {open && <div className="fixed inset-0 z-20 bg-black/50 md:hidden" onClick={() => setOpen(false)} />}
+      {/* phone: tab bar at the bottom, like an app */}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-panel/95 backdrop-blur md:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        aria-label="Secciones"
+      >
+        {NAV.map((n) => (
+          <NavLink
+            key={n.to}
+            to={n.to}
+            end={n.to === '/'}
+            className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[10px] ${isActive ? 'text-sky-300' : 'text-slate-400'}`}
+          >
+            <span className="text-base leading-none" aria-hidden>
+              {n.icon}
+            </span>
+            {n.label}
+          </NavLink>
+        ))}
+      </nav>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-bg/95 px-4 py-2 backdrop-blur">
+        <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-bg/95 px-4 py-2 backdrop-blur" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
           <button className="btn md:hidden" onClick={() => setOpen(true)} aria-label="Menú">
             ☰
           </button>
@@ -91,7 +111,7 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
         <main className="mx-auto max-w-7xl space-y-4 p-4">
           <Outlet />
         </main>
-        <footer className="px-4 pb-6 text-center text-[11px] text-slate-500">
+        <footer className="px-4 pb-24 text-center text-[11px] text-slate-500 md:pb-6">
           Información, no recomendación de inversión. Cada dato indica su fuente y su demora.
         </footer>
       </div>

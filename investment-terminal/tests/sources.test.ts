@@ -50,3 +50,15 @@ describe('source adapters', () => {
     expect(() => parseCoins({ not: 'a list' })).toThrow()
   })
 })
+
+import { parseBinance } from '../api/_lib/sources'
+describe('parseBinance', () => {
+  it('keeps base assets trading against USDT', () => {
+    const s = parseBinance({ symbols: [
+      { baseAsset: 'BTC', quoteAsset: 'USDT', status: 'TRADING' },
+      { baseAsset: 'ETH', quoteAsset: 'BTC', status: 'TRADING' },
+      { baseAsset: 'OLD', quoteAsset: 'USDT', status: 'BREAK' },
+    ] })
+    expect([...s]).toEqual(['BTC'])
+  })
+})

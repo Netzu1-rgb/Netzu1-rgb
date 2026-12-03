@@ -55,6 +55,10 @@ export interface Coin {
   updatedAt: string | null
   /** in CoinGecko's "stablecoins" category (null if that list could not be loaded) */
   stable: boolean | null
+  /** pair against USDT on Binance spot, e.g. "BTC/USDT"; null = not on Binance or the list could not be loaded */
+  binancePair: string | null
+  /** false only when Binance's list was loaded and this symbol is not in it */
+  onBinance: boolean | null
 }
 
 export function parseCoins(raw: unknown): Coin[] {
@@ -88,6 +92,8 @@ export function parseCoins(raw: unknown): Coin[] {
       circulatingSupply: c.circulating_supply,
       updatedAt: c.last_updated ?? null,
       stable: null,
+      binancePair: null,
+      onBinance: null,
     })
   }
   return coins
@@ -115,7 +121,13 @@ export async function coinMarkets(ids: string[] = []): Promise<Envelope<Coin[]>>
       : cached(`cg:markets:${ids.join(',')}`, 60, async () => parseCoins(await fetchJson('CoinGecko', url, coingeckoHeaders()))),
     stablecoinIds().catch(() => null),
   ])
-  const data = coins.map((c) => ({ ...c, stable: stable ? stable.has(c.id) : null }))
+  const bases = await binanceBases().catch(() => null)
+  const data = coins.map((c) => ({
+    ...c,
+    stable: stable ? stable.has(c.id) : null,
+    onBinance: bases ? bases.has(c.symbol) || c.symbol === 'USDT' : null,
+    binancePair: bases?.has(c.symbol) ? `${c.symbol}/USDT` : null,
+  }))
   const latest = data.reduce<string | null>((m, c) => (c.updatedAt && (!m || c.updatedAt > m) ? c.updatedAt : m), null)
   return {
     data,
@@ -129,6 +141,22 @@ export async function coinMarkets(ids: string[] = []): Promise<Envelope<Coin[]>>
       note: 'Precio promedio entre exchanges; se actualiza cada 1–2 minutos.',
     },
   }
+}
+
+// ---------- Binance (which coins can be bought there, and under which ticker) ----------
+// data-api.binance.vision is Binance's public market-data host; api.binance.com refuses US servers (Vercel runs in the US).
+const binanceSchema = z.object({ symbols: z.array(z.object({ baseAsset: z.string(), quoteAsset: z.string(), status: z.string() })) })
+
+/** Base assets that trade against USDT on Binance spot. */
+export function parseBinance(raw: unknown): Set<string> {
+  return new Set(binanceSchema.parse(raw).symbols.filter((s) => s.quoteAsset === 'USDT' && s.status === 'TRADING').map((s) => s.baseAsset.toUpperCase()))
+}
+
+async function binanceBases(): Promise<Set<string>> {
+  const list = await cached('binance:bases', 6 * 3600, async () => [
+    ...parseBinance(await fetchJson('Binance', 'https://data-api.binance.vision/api/v3/exchangeInfo?permissions=SPOT&symbolStatus=TRADING', {}, 10000)),
+  ])
+  return new Set(list)
 }
 
 /** Ids in CoinGecko's stablecoin category; changes rarely, so cached 6 h (1 call). */
