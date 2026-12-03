@@ -3,7 +3,14 @@
 App personal para seguir inversiones: cartera, cripto, dólar. Sin IA, sin base de datos: corre solo en Vercel.
 El plan completo y las fases están en [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## Qué hay (fase 1)
+## Qué hay
+
+- **Mapa de calor (pantalla principal):** cuadrados con tamaño por capitalización, volumen o tu exposición, y color por
+  variación: verde sube, rojo baja, gris quieto, más intenso cuanto más grande el movimiento (escala ajustada al período).
+  - Universo: cripto (top 50/100/250, sin stablecoins por defecto) o tu cartera agrupada por tipo de activo.
+  - Períodos: 1 h, día, semana, mes, año y desde compra (cartera). Trimestre queda deshabilitado hasta tener historial de precios.
+  - Al pasar el mouse (o tocar): precio, variaciones, capitalización, volumen y, si lo tenés, cantidad, valor, resultado desde la compra y peso en la cartera. Lo que tenés se marca con borde dorado.
+  - Buscador que resalta y apaga el resto. Lo que no tiene cotización no se dibuja y se lista abajo.
 
 - **Entrada con contraseña.** Sin contraseña, las funciones del servidor responden 401 y no gastan los límites de las APIs.
 - **Cripto:** top 250 por capitalización, cambios 1 h / 24 h / 7 d / 30 d / 1 año, capitalización total y dominancia BTC/ETH (CoinGecko).

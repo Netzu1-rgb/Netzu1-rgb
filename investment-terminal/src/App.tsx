@@ -6,6 +6,7 @@ import { PortfolioProvider } from './lib/store'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import Overview from './pages/Overview'
+import Heatmap from './pages/Heatmap'
 import Crypto from './pages/Crypto'
 import Dollar from './pages/Dollar'
 import Portfolio from './pages/Portfolio'
@@ -36,7 +37,8 @@ export default function App() {
       <PortfolioProvider>
         <Routes>
           <Route element={<Layout onLogout={() => setAuth({ state: 'out', configError: null })} />}>
-            <Route index element={<Overview />} />
+            <Route index element={<Heatmap />} />
+            <Route path="resumen" element={<Overview />} />
             <Route path="cripto" element={<Crypto />} />
             <Route path="dolar" element={<Dollar />} />
             <Route path="cartera" element={<Portfolio />} />

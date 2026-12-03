@@ -1,6 +1,6 @@
 # Investment Intelligence Terminal — Plan técnico
 
-Estado: **aprobado el 3/12/2026 en su versión solo Vercel, sin base de datos** (ver §0). Fase 1 hecha.
+Estado: **aprobado el 3/12/2026 en su versión solo Vercel, sin base de datos** (ver §0). Fase 1 hecha. Mapa de calor adelantado de la fase 3 (cripto y cartera; acciones/CEDEARs cuando se apruebe su fuente).
 
 ## 0. Cambio aprobado: solo Vercel, sin base de datos
 

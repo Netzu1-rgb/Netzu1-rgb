@@ -5,7 +5,8 @@ import { rate as fmtRate, when } from '../lib/format'
 import { FX_CHOICES, useSettings } from '../lib/settings'
 
 const NAV = [
-  { to: '/', label: 'Resumen', icon: '◧' },
+  { to: '/', label: 'Mapa', icon: '▦' },
+  { to: '/resumen', label: 'Resumen', icon: '◧' },
   { to: '/cartera', label: 'Cartera', icon: '▤' },
   { to: '/cripto', label: 'Cripto', icon: '◈' },
   { to: '/dolar', label: 'Dólar', icon: '$' },

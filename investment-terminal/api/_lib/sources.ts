@@ -53,6 +53,8 @@ export interface Coin {
   athChangePct: number | null
   circulatingSupply: number | null
   updatedAt: string | null
+  /** in CoinGecko's "stablecoins" category (null if that list could not be loaded) */
+  stable: boolean | null
 }
 
 export function parseCoins(raw: unknown): Coin[] {
@@ -85,6 +87,7 @@ export function parseCoins(raw: unknown): Coin[] {
       athChangePct: c.ath_change_percentage,
       circulatingSupply: c.circulating_supply,
       updatedAt: c.last_updated ?? null,
+      stable: null,
     })
   }
   return coins
@@ -103,7 +106,11 @@ export async function coinMarkets(ids: string[] = []): Promise<Envelope<Coin[]>>
   })
   if (ids.length) params.set('ids', ids.join(','))
   const url = `${COINGECKO}/coins/markets?${params}`
-  const data = await cached(`cg:markets:${ids.join(',')}`, 60, async () => parseCoins(await fetchJson('CoinGecko', url, coingeckoHeaders())))
+  const [coins, stable] = await Promise.all([
+    cached(`cg:markets:${ids.join(',')}`, 60, async () => parseCoins(await fetchJson('CoinGecko', url, coingeckoHeaders()))),
+    stablecoinIds().catch(() => null),
+  ])
+  const data = coins.map((c) => ({ ...c, stable: stable ? stable.has(c.id) : null }))
   const latest = data.reduce<string | null>((m, c) => (c.updatedAt && (!m || c.updatedAt > m) ? c.updatedAt : m), null)
   return {
     data,
@@ -117,6 +124,16 @@ export async function coinMarkets(ids: string[] = []): Promise<Envelope<Coin[]>>
       note: 'Precio promedio entre exchanges; se actualiza cada 1–2 minutos.',
     },
   }
+}
+
+/** Ids in CoinGecko's stablecoin category; changes rarely, so cached 6 h (1 call). */
+async function stablecoinIds(): Promise<Set<string>> {
+  const url = `${COINGECKO}/coins/markets?vs_currency=usd&category=stablecoins&per_page=250&page=1`
+  const ids = await cached('cg:stable', 6 * 3600, async () => {
+    const rows = z.array(z.object({ id: z.string() }).passthrough()).parse(await fetchJson('CoinGecko', url, coingeckoHeaders()))
+    return rows.map((r) => r.id)
+  })
+  return new Set(ids)
 }
 
 const globalSchema = z.object({
